@@ -1,5 +1,5 @@
 # Ideas for improving Labrador
-- Drag and drop notes from a folder to another
+- Drag and drop notes from a folder to another. Also, be able to drag and drop notes to view multiple notes at the same time. The note should snap into splitting the screen when dragged to the side.
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
 - The right sidebar width should be adjustable like the left one.
 - Let me be able to zoom/unzoom on pictures integrated in the notes.
