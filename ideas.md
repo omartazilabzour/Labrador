@@ -21,11 +21,12 @@ Check the logo I sent you, take inspiration on it and make another one from this
 - In the Chrome tab when I open Labrador : show "Labrador" as the tab title, and the tab logo should be the logo for the app that I decided on.
 - Add a button to show all the shortcuts added on the app, that is going to be updated as we improve it together. Remind yourself with each version to update it.
 - I want to be able to reorganise opened notes in the multiple tabs by dragging and dropping
-- create a repo on my personnal github to keep track of the versions of the app.
+- I created a repo on my personal github to keep track of the versions of the app. It's under the address https://github.com/omartazilabzour/Labrador/. I want you to interact with this repo when you improve the app. Also create a README.md file that explains the MOST important features as you improve the code. 
 - When the .html file is opened, don't open on the graph, open on the last viewed note
+
 
 
 ## For later 
 - Color palette plugin
-- For the graph : make it so the nodes don't jiggle. also, allow to customize the view (asssociate a color by tag, increase the size of the node by how much it is connected to other)
+- For the graph : make it so the nodes don't jiggle. also, allow to customize the view (associate a color by tag, increase the size of the node by how much it is connected to other)
 - Add a button "Create a literature note" ?
