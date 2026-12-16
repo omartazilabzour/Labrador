@@ -10,9 +10,11 @@ Check the logo I sent you, take inspiration on it and make another one from this
 ## Issues
 - When I create a new note, I can't modify it and it doesn't appear on the worktree, fix this
 - On the left side bar :
-  - Each section 'outline', "backlinks" etc should be collapsable
+  - Each section 'outline', "backlinks" etc should be collapsible
+  - The width of the sidebar should be adjustable by the user : when the mouse is on the border of the sidebar, I should be able to slide it to adjust the width.
+  - If the title of the note is so long that it doesn't fit on one line (with respect to the sidebar width) then you should just truncate the title (replace the remaining characters by "..." ) so that it fits on one line only.
 
-## Features 
+## Additional features 
 - When a line starts with "-" or "*", it should be viewed as a bullet point. I also want to add bullet point tree architecture with for each tabs
 - The title of the note should be on the top of the note, written in the font of a first order title (like when I write "# Title" in the markdown file)
 - Add a top bar with the possibility to open multiple tabs at the same time and a "previous" and "next" button that allows to go back to previously viewed notes. The buttons should have respectively a left and right arrow logos
@@ -22,7 +24,8 @@ Check the logo I sent you, take inspiration on it and make another one from this
 - create a repo on my personnal github to keep track of the versions of the app.
 - When the .html file is opened, don't open on the graph, open on the last viewed note
 
-# For later 
+
+## For later 
 - Color palette plugin
 - For the graph : make it so the nodes don't jiggle. also, allow to customize the view (asssociate a color by tag, increase the size of the node by how much it is connected to other)
 - Add a button "Create a literature note" ?
