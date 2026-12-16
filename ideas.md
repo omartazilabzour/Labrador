@@ -1,6 +1,7 @@
 # Ideas for improving Labrador
 - Drag and drop notes from a folder to another
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
+- Let me be able to zoom/unzoom on pictures integrated in the notes.
 
 
 # These Ideas were supposedly implemented, verify if no flaws
