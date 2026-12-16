@@ -1,8 +1,12 @@
 # Ideas for improving Labrador
 - Drag and drop notes from a folder to another
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
+- The right sidebar width should be adjustable like the left one.
 - Let me be able to zoom/unzoom on pictures integrated in the notes.
-
+- This is for thinking for now and not for implementing directly. I want you to think of an optimized system for handling literature. I have a set of .pdf files for every book/article pertinent for my research and I will add a lot more. I want you to organize these literature resources to facilitate a literature review and facilitate adding more resources. I want included in this : 
+  * An easy way to store the bibtex file for each resource so I can cite it in my latex report later
+  * A way to highlight connections between resources
+  * A way to efficiently store and modify notes about each resource
 
 # These Ideas were supposedly implemented, verify if no flaws
 Implement the following ideas on Labrador code and solve the issues described.
