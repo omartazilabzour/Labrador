@@ -1,5 +1,9 @@
 # Ideas for improving Labrador
+- Drag and drop notes from a folder to another
+- The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
 
+
+# These Ideas were supposedly implemented, verify if no flaws
 Implement the following ideas on Labrador code and solve the issues described.
 Keep in mind to ask me if something is not clear, and to warn me on possible conflicts between different instructions. Prioritize the items by order in which they appear.
 
