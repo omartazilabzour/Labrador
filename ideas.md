@@ -17,7 +17,8 @@
   - There's a button on the right that says : "Split-screen view" when you hover it, with a minimal logo of two tabs opened side by side. When I click on it, it opens the pdf file, and it also opens another chrome window with Labrador on the literature note corresponding to that resource. This is so that I have two windows at the same time that I can manipulate independently and put side by side, to read and take notes if I want to.
   - When I click on the resource title, it should only open the pdf, not the pdf and the note.
   - Make the "Literature" interface nicer, in particular in the "status" and 'relevance' fields : I want colored fields (kind of like the blue round boxes you have for the "connections" fields) for the status fields (green for read, orange for reading, purple for to read); and for the relevance, green dots instead of the black ones you have. Also, rename the "Resource" column title into "References".
-  - 
+ - When writing Latex, when I input the "$" character, automatically write a second one right next to it to close it.
+ - When writing latex, if an equation is between "$$" and "$$", it should be the only thing on its line and it should be centered. 
 # Version 0.8.0 
 - Drag and drop notes from a folder to another. Also, be able to drag and drop notes to view multiple notes at the same time. The note should snap into splitting the screen when dragged to the side.
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
