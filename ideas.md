@@ -1,3 +1,8 @@
+# General rules
+- Tell me if an idea seems bad or incoherent with previous choices before making any new changes.
+- If anything is not clear or up to interpretation, ask me questions to refine what you're going to do
+- For each new version, write an updated README.md file, as well as a commit message that I'll use to keep track of the versioning on my personal github.
+- An important thing that I want to ensure is security. I want absolutely no interaction of the .html file with the outside, it should only interact with local files, and not allow anyone in anyway to have access to the information on my computer without my consent. If anything, this is my TOP PRIORITY. 
 # Ideas for improving Labrador
 - Split screen notes should have an adjustable width
 - in the left sidebar work tree, I should be able to drag and drop folders to change their location in the folder
