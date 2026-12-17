@@ -1,14 +1,21 @@
 # Ideas for improving Labrador
+- Split screen notes should have an adjustable width
+- in the left sidebar worktree, I should be able to drag and drop folders to change their location in the folder
+- Remove the "Create a literature note" in pdf viewings, and allow to input the page that I want to see.
+- In the left sidebar, in the end I don't really like that folder titles are in bold, make them normal again. 
+# Version 0.8.0 
 - Drag and drop notes from a folder to another. Also, be able to drag and drop notes to view multiple notes at the same time. The note should snap into splitting the screen when dragged to the side.
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
 - The right sidebar width should be adjustable like the left one.
 - Let me be able to zoom/unzoom on pictures integrated in the notes.
+
+# Version 0.9.0
 - This is for thinking for now and not for implementing directly. I want you to think of an optimized system for handling literature. I have a set of .pdf files for every book/article pertinent for my research and I will add a lot more. I want you to organize these literature resources to facilitate a literature review and facilitate adding more resources. I want included in this : 
   * An easy way to store the bibtex file for each resource so I can cite it in my latex report later
   * A way to highlight connections between resources
   * A way to efficiently store and modify notes about each resource
 
-# These Ideas were supposedly implemented, verify if no flaws
+# Version 0.7.0
 Implement the following ideas on Labrador code and solve the issues described.
 Keep in mind to ask me if something is not clear, and to warn me on possible conflicts between different instructions. Prioritize the items by order in which they appear.
 
