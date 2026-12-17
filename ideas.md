@@ -2,7 +2,8 @@
 - Split screen notes should have an adjustable width
 - in the left sidebar worktree, I should be able to drag and drop folders to change their location in the folder
 - Remove the "Create a literature note" in pdf viewings, and allow to input the page that I want to see.
-- In the left sidebar, in the end I don't really like that folder titles are in bold, make them normal again. 
+- In the left sidebar, in the end I don't really like that folder titles are in bold, make them normal again.
+- Show the version number at the bottom of the left sidebar instead of the right sidebar.
 # Version 0.8.0 
 - Drag and drop notes from a folder to another. Also, be able to drag and drop notes to view multiple notes at the same time. The note should snap into splitting the screen when dragged to the side.
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
