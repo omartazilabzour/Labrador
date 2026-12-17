@@ -1,9 +1,18 @@
 # Ideas for improving Labrador
 - Split screen notes should have an adjustable width
-- in the left sidebar worktree, I should be able to drag and drop folders to change their location in the folder
+- in the left sidebar work tree, I should be able to drag and drop folders to change their location in the folder
 - Remove the "Create a literature note" in pdf viewings, and allow to input the page that I want to see.
 - In the left sidebar, in the end I don't really like that folder titles are in bold, make them normal again.
 - Show the version number at the bottom of the left sidebar instead of the right sidebar.
+- I don't really like how the tabs look like. Make it more like the tabs for an internet browser.
+- The "previous" and "next" arrows are always black. Make them faded when there is no "previous" or "next" note. 
+- Literature solution :
+ - I really like it so far
+ - Could you make it so that, on the view of all the resources :
+  - There's a button on the right that says : "Split-screen view" when you hover it, with a minimal logo of two tabs opened side by side. When I click on it, it opens the pdf file, and it also opens another chrome window with Labrador on the literature note corresponding to that resource. This is so that I have two windows at the same time that I can manipulate independently and put side by side, to read and take notes if I want to.
+  - When I click on the resource title, it should only open the pdf, not the pdf and the note.
+  - Make the "Literature" interface nicer, in particular in the "status" and 'relevance' fields : I want colored fields (kind of like the blue round boxes you have for the "connections" fields) for the status fields (green for read, orange for reading, purple for to read); and for the relevance, green dots instead of the black ones you have. Also, rename the "Resource" column title into "References".
+  - 
 # Version 0.8.0 
 - Drag and drop notes from a folder to another. Also, be able to drag and drop notes to view multiple notes at the same time. The note should snap into splitting the screen when dragged to the side.
 - The "Shortcuts" Button should be on the bottom left side bar between Change folder and Settings
