@@ -15,7 +15,8 @@
   - Graph button : same logic, only a graph flaticon
   - "Insert Table" button : with a Table flaticon to insert tables on notes
   - "Insert Palette" button : with a painting palette flaticon, to insert a palette on notes
-- Itemized lists starting with "-" or "*" don't appear as bulletpoints, make it happen  
+- Itemized lists starting with "-" or "*" don't appear as bulletpoints, make it happen
+- Add an outline section in the right side bar when viewing pdfs
 # Version 0.9.0
 - Split screen notes should have an adjustable width ✅
 - in the left sidebar work tree, I should be able to drag and drop folders to change their location in the folder ✅
