@@ -69,6 +69,17 @@ with sync_playwright() as p:
     pg.get_by_text('Open note',exact=True).click();pg.wait_for_timeout(900)
     pg.locator('#editor .cm-content').click();pg.keyboard.press('Control+End');pg.keyboard.type('\nEdited in main');pg.wait_for_timeout(2500)
     t2=readfile(pg,'Literature/smith2020deep/smith2020deep.md');ok('main edit also saved (no stale conflict, window had fresh copy)','Edited in main' in t2 and 'Edited in popup' in t2)
+    # guard must not break the references.bib download (blob) and must toast on blocked links
+    pg.click('#litbtn');pg.wait_for_timeout(400)
+    with pg.expect_download() as dl:pg.click('#lit-export')
+    ok('references.bib download still works',dl.value.suggested_filename=='references.bib')
+    pg.evaluate("(()=>{const a=document.createElement('a');a.href='https://example.org/x';a.textContent='ext';a.id='extlink';document.body.append(a)})()");
+    u0=pg.url
+    with ctx.expect_page() as ep:pg.click('#extlink')
+    ok('user click on external link opens a new tab, Labrador stays',pg.url==u0 and ep.value is not None)
+    ep.value.close()
+    pg.evaluate("document.querySelector('#extlink').click()");pg.wait_for_timeout(400)
+    ok('script-made click is blocked and the user is told',pg.url==u0 and len(ctx.pages)==2 and "Blocked by Labrador" in pg.evaluate("document.querySelector('#toast').textContent"),len(ctx.pages))
     print('errors',errs,perrs)
     b.close()
-print(sum(1 for _,c in R if c),'/',len(R))
+print(sum(1 for _,c in R if c),'/',len(R));sys.exit(0 if all(c for _,c in R) else 1)

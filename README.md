@@ -2,17 +2,58 @@
 
 A personal note-taking and literature app for researchers. It is a single self-contained `labrador.html` file: open it with a double-click in Edge or Chrome. No install, no server, no plugins. It reads and writes an ordinary folder of `.md` and `.pdf` files that you choose, through the browser's File System Access API.
 
-Current version: **0.10.0**
+Current version: **0.11.2**
 
 ## Features
 
 - Markdown live-preview editor with `[[wikilinks]]`, backlinks, tags, callouts, tables, task checkboxes with `due:` and `priority:`, LaTeX, images (zoom and resize) and color palettes
 - Tabs, previous/next history, quick switcher (`Ctrl/Cmd+O`), search, graph view with options
 - Folder tree: drag notes **and folders** to move them (links are updated, deleted items go to a hidden `.trash`)
-- Split view up to 4 panes, with an adjustable width
+- Split view up to 4 panes, with adjustable widths and heights
 - PDF viewer: highlights and notes saved inside the PDF (original backed up in `.pdf-originals`), text search, page jump
 - Literature manager: one folder per resource under `Literature/<citekey>/` (PDF, note, `ref.bib`), generated `Literature/references.bib` for your own LaTeX file, status, relevance, topics, typed connections shown in the graph, synthesis notes
 - View settings: theme, accent color, font and size
+
+## What is new in 0.11.2
+
+- Web addresses written in a note are clickable again. A click, Ctrl/Cmd+click or middle-click on `[text](https://...)`, `<https://...>` or a bare `https://...` opens it in a new tab. The pointer turns into a hand over a link. To edit a link's text, move into it with the arrow keys, or select it first (a click with text selected does not open anything).
+- Security: the opening is done by `guard.js` (`labOpenLink`), which only accepts a real user event (`isTrusted`) and only http, https or mailto. The new tab has no connection back to Labrador (`noopener,noreferrer`). A script cannot call it with a fake event, and `window.open`, navigation and WebRTC stay blocked. `tests/v0112.py` checks all of this.
+
+## What is new in 0.11.1
+
+- Bullet points are now dark grey instead of the accent colour.
+- Dark theme: the text cursor is white.
+- PDF outline: every section with sub-sections has a small arrow to fold or unfold it, and a "Collapse all" / "Expand all" button sits above the list. The folded state is kept while you stay on the same PDF.
+- The icon rail is wider (56 px) with slightly larger buttons and icons.
+- Graph: dragging a node is smooth. The node eases toward the pointer instead of jumping, and the rest of the graph reacts gently instead of being fully re-energised on every grab.
+- The Labrador logo (browser tab icon) is now #4c6fd0. The sample palette inserted by the Tools menu uses the same colour.
+- No change to security: `tests/probe.py` still passes and nothing new contacts the outside.
+
+## What is new in 0.11.0
+
+- **Icon rail.** A narrow, always-visible bar to the left of the sidebar. It holds three icon-only buttons: Literature (open book), Graph, and Tools (wrench). The name appears when you hover a button, and the open view is highlighted. The Literature and Graph buttons left the sidebar; Change folder, Shortcuts and Settings stay there. The icons are original drawings made for Labrador.
+- **Tools pop-up.** Click the wrench to choose a tool: **Insert table** (also `Alt + T`), **Insert palette**, and **LaTeX macros** (opens, or creates, `Macros.md`). Table and palette are greyed out when no note is open. The old Insert table and Insert palette buttons in the top bar are removed.
+- **Bullets.** Lines starting with `-`, `*` or `+` now show a bullet (nested lists too). The text file is unchanged. Task lines (`- [ ]`) and horizontal rules are left alone.
+- **PDF outline.** The right sidebar lists the PDF's own bookmarks under "Outline"; click an entry to jump to its page. A PDF with no bookmarks says so. Open the right panel with the button at the top right.
+- **LaTeX.**
+  - Typing `$` writes the closing `$` and puts the cursor between them. Typing `$` again steps over the closing one. Typing `$` twice in a row gives `$$ $$` for display math. Backspace on an empty `$|$` removes both. With text selected, `$` wraps the selection.
+  - While the cursor is inside a formula, its source is shown in a monospace, tinted font, and a rendered preview appears under the line.
+  - **Macros.** Put your definitions in a note named `Macros.md` at the top of your folder (the Tools menu creates a template). Supported: `\newcommand`, `\renewcommand`, `\providecommand` with a number of arguments (`\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}`), `\DeclareMathOperator` (and the starred form), and `\def`. Optional arguments in square brackets are not supported. Macros are reloaded each time you open a note, so reopen a note after changing `Macros.md`.
+- **Literature page.** The split-screen button has a new icon.
+
+## What is new in 0.10.3
+
+- **Web links work again.** A real click by you on a web link (http, https, mailto) opens it in a new tab, with no referrer and no connection back to Labrador, and Labrador stays where it is. Links that a script tries to click or open on its own are still blocked, with a toast. The aim of the security work is that nobody but you can send data out of Labrador or reach your files, not to stop you from browsing.
+
+## What is new in 0.10.2
+
+- **Stacked panes:** when two notes are stacked in a column, drag the horizontal divider between them to change their heights. Each column keeps its own height, double-click resets to equal, and the arrow keys work when the divider is focused. Heights are remembered.
+
+## What is new in 0.10.1 (security)
+
+- **Navigation, pop-ups and WebRTC are now blocked.** A guard (`src/guard.js`) runs before every other line of code. It removes WebRTC, allows `window.open` only for this same file (the Split-screen view), cancels any navigation other than a reload, a `#hash` of this file or a download of a file Labrador itself produced, and cancels link clicks that a script makes on its own (a real click by you is allowed, see 0.10.3). A toast tells you when something was blocked.
+- **Automated test:** `tests/probe.py` makes 19 attempts to reach a local listener (fetch, image, beacon, XHR, WebSocket, form, iframe, script, prefetch, three ways of `window.open`, `location.href`, `assign`, `replace`, meta refresh, two kinds of link click), from a local page and from a `file://` page, plus a check that a real user click on a link still opens it safely. It must pass before every delivery. Version 0.10.0 fails it, 0.10.1 and later pass.
+- DNS prefetching is switched off in the page head.
 
 ## What is new in 0.10.0
 
@@ -36,19 +77,11 @@ The second window is the same file, sharing the same folder. It shows a notice a
 
 ## Security
 
-The page has a strict Content-Security-Policy: no network, no frames, no workers, no external fonts or scripts, and the script is pinned by its hash. All libraries are bundled (CodeMirror 6, markdown-it, KaTeX, PDF.js, pdf-lib). The app stores only view settings, the tab list and a reference to the chosen folder in the browser, never copies of your notes.
+The page has a strict Content-Security-Policy: no network, no frames, no workers, no external fonts or scripts, and the script is pinned by its hash. On top of that, since 0.10.1 a guard script blocks page navigation, pop-ups (except the same-file second window) and WebRTC. All libraries are bundled (CodeMirror 6, markdown-it, KaTeX, PDF.js, pdf-lib). The app stores only view settings, the tab list and a reference to the chosen folder in the browser, never copies of your notes. Markdown is rendered with raw HTML disabled.
 
-**Known limits (checked on 0.10.0 with a local test listener):**
+**Tested on 0.10.3 with a local listener** (`tests/probe.py`, from `http://` and `file://`): all 19 outside-contact attempts blocked, WebRTC absent, the same-file second window, reloads, the `references.bib` download and real clicks on web links still work.
 
-| Attempt | Result |
-|---|---|
-| `fetch()`, image request, beacon | blocked |
-| form submit | blocked |
-| page navigation (`location.href`) | **not blocked** |
-| `window.open` | **not blocked** (the Split-screen view button uses it, for this same file only) |
-| WebRTC | **available** to the page |
-
-So the policy stops background connections but not navigation, pop-ups or WebRTC. This only matters if malicious code were ever able to run in the page, and the app renders Markdown with raw HTML disabled. Hardening (blocking outside navigation and WebRTC, while allowing only the same-file window) is planned as its own release. For a guarantee that does not depend on the page, use your company policy or an offline-only browser profile.
+**Honest limits.** A web page cannot fully guarantee isolation. The guard relies on the browser's Navigation API (Chrome and Edge, version 102 and later) and on the page's own code being the only code that runs, which the policy enforces. Firefox is not supported. The strongest guarantee remains your company policy or an offline-only browser profile. Run `python3 tests/run_all.py` before trusting any rebuilt file.
 
 ## Building from source
 
@@ -56,6 +89,7 @@ The repository now holds a readable source tree. The 3 MB of minified libraries 
 
 ```
 src/head.html     page head with the Content-Security-Policy
+src/guard.js      outside-contact guard, runs first (do not remove)
 src/app.css       styles (fonts are placeholders)
 src/data-urls.json  embedded fonts and images for app.css
 src/mid.html      page markup
@@ -63,7 +97,7 @@ src/vendor.js     bundled libraries and the early app code (minified, do not edi
 src/app.js        readable app code (edit this)
 src/tail.html     closing tags
 build.py          assembles dist/labrador.html and recomputes the script hash
-tests/            headless Chrome tests (need playwright and Chrome)
+tests/            headless Chrome tests (need playwright and Chrome); run_all.py builds and runs all, probe.py is the security test
 ```
 
 Build: `python3 build.py` writes `dist/labrador.html`. The script hash in the Content-Security-Policy is recomputed on every build; if it is wrong the page is blank.
@@ -79,4 +113,10 @@ Build: `python3 build.py` writes `dist/labrador.html`. The script hash in the Co
 | 0.6.0 to 0.7.0 | Tabs, history arrows, nested lists, shortcuts dialog, graph options |
 | 0.8.0 | Drag notes between folders, split view, image zoom and resize, color palettes |
 | 0.9.0 | Literature manager |
+| 0.10.1 | Security: navigation, pop-up and WebRTC guard, automated outside-contact probe |
+| 0.10.2 | Adjustable heights for stacked panes |
+| 0.10.3 | Web links clickable again (new tab, no opener or referrer); script-made clicks still blocked |
+| 0.11.0 | Icon rail with Literature, Graph and Tools; Tools pop-up; bullets for lists; PDF outline; `$` auto-close, equation source style and live preview, `Macros.md` for `\newcommand` |
+| 0.11.1 | Grey bullets, white cursor in dark theme, collapsible PDF outline with Collapse all, wider icon rail, smooth graph dragging, logo colour #4c6fd0 |
+| 0.11.2 | Clickable web addresses in notes (click, Ctrl+click, middle-click) opening a new tab, via a trusted-event-only opener in the guard |
 | 0.10.0 | Adjustable panes, folder drag and drop, PDF page jump, browser-style tabs, literature page restyle, Split-screen view in a second window, source tree |

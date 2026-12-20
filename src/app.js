@@ -1,7 +1,9 @@
 // Labrador v0.6.0 navigation, tabs, nested Markdown lists, shortcuts and session restore.
-const LAB_VERSION="0.10.0", LAB_TABS_KEY="labrador-open-tabs", LAB_LAST_KEY="labrador-last-note";
+const LAB_VERSION="0.11.2", LAB_TABS_KEY="labrador-open-tabs", LAB_LAST_KEY="labrador-last-note";
 let labTabs=[],labHistory=[],labHistoryIndex=-1,labSuppressHistory=false,labForceGraph=false,labRestoredTabs=false;
 const labSafe=(fn)=>{try{return fn()}catch{return null}};
+// The guard (guard.js) cancels anything that would leave this file; tell the user when it does.
+addEventListener("labrador-blocked",e=>{const d=e.detail||{};let h=d.target||"";try{h=new URL(h).host||h}catch{}ec("Blocked by Labrador: "+d.what+(h?" to "+h:""))});
 // Second window (Literature "Split-screen view"): the same file opened with #labrador-open=<note path>.
 // It shares the chosen folder with the first window, but must not overwrite the first window's saved tabs.
 const labOpenParam=/[#&]labrador-open=([^&]*)/.exec(location.hash),labSecondary=!!labOpenParam;
@@ -81,7 +83,7 @@ class LabPalW extends dr{constructor(b){super();this.b=b}eq(o){return o.b==this.
   for(const c of this.b.match(/#?\b(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi)||[]){const hex="#"+c.replace("#","").toUpperCase();
    const s=document.createElement("button");s.type="button";s.className="lab-swatch";s.style.background=hex;s.dataset.hex=hex;s.setAttribute("aria-label","Copy "+hex);
    s.onclick=async()=>{try{await navigator.clipboard.writeText(hex)}catch{const t=document.createElement("textarea");t.value=hex;document.body.append(t);t.select();document.execCommand("copy");t.remove()}ec("Copied "+hex)};w.append(s)}
-  if(!w.children.length)w.append(lr("span","empty","Empty palette: add hex codes like #125C83"));
+  if(!w.children.length)w.append(lr("span","empty","Empty palette: add hex codes like #4C6FD0"));
   const e=lr("button","lab-pal-edit","Edit");e.type="button";
   e.onclick=()=>{const p=view.posAtDOM(w),f=labFindPalettes(view.state.doc).find(x=>x.from<=p&&p<=x.to);if(f){view.focus();view.dispatch({selection:{anchor:Math.min(f.to,view.state.doc.lineAt(f.from).to+1)}})}};
   w.append(e);return w}
@@ -90,14 +92,14 @@ function labPalDeco(state){const out=[];
  for(const p of labFindPalettes(state.doc))if(!state.selection.ranges.some(r=>r.from<=p.to&&r.to>=p.from)||state.readOnly)out.push(_e.replace({widget:new LabPalW(p.body),block:true}).range(p.from,p.to));
  return _e.set(out,true)}
 function labInsertPalette(){if(!Jt)return;const s=Jt.state,l=s.doc.lineAt(s.selection.main.head),empty=!l.text.trim();
- const from=empty?l.from:l.to,pre=empty?"":"\n\n",head=pre+"```palette\n",body="#125C83 #347872 #EADDB8";
+ const from=empty?l.from:l.to,pre=empty?"":"\n\n",head=pre+"```palette\n",body="#4C6FD0 #347872 #EADDB8";
  Jt.dispatch({changes:{from,to:l.to,insert:head+body+"\n```\n"},selection:{anchor:from+head.length,head:from+head.length+body.length},scrollIntoView:true});Jt.focus()}
 // ---------- image width: ![[image.png|400]] ----------
 const LAB_IMG=/^(?:!\[\[([^\]\n]+)\]\]|!\[([^\]\n]*)\]\(([^)\n]+)\))/;
 function labImgAt(view,img){const p=view.posAtDOM(img),l=view.state.doc.lineAt(p),m=LAB_IMG.exec(l.text.slice(p-l.from));return m?{from:p,m}:null}
 function labImgWidths(view){for(const img of view.contentDOM.querySelectorAll("img.embed")){if(img.closest(".callout-wrap,.mdtable")||img.dataset.labResizing)continue;
  const h=labImgAt(view,img),w=h&&/\|(\d+)$/.exec(h.m[1]??h.m[2]);const v=w?w[1]+"px":"";if(img.style.width!=v)img.style.width=v}}
-function labExt(){return[Xi.define({create:labPalDeco,update:(v,tr)=>tr.docChanged||tr.selection?labPalDeco(tr.state):v,provide:f=>Le.decorations.from(f)}),
+function labExt(){return[labDecoField,Xi.define({create:labPalDeco,update:(v,tr)=>tr.docChanged||tr.selection?labPalDeco(tr.state):v,provide:f=>Le.decorations.from(f)}),
  Ki.fromClass(class{constructor(v){this.go(v)}update(u){this.go(u.view)}go(v){v.requestMeasure({key:"labimg",read(){},write(){labImgWidths(v)}})}})]}
 // ---------- image lightbox + resize handle ----------
 function labLightbox(src){
@@ -283,14 +285,13 @@ function labSplitRender(){
  labAct.path=fi;
  labPark();labClearPanes();labGrid.replaceChildren();labGrid.hidden=false;document.body.classList.add("lab-splitting");
  labGrid.style.gridTemplateColumns=labCols.map(()=>"minmax(0,1fr)").join(" ");
- labCols.forEach((col,ci)=>col.forEach((slot,ri)=>{
+ labCols.forEach((col,ci)=>{const colEl=lr("div","lab-col");colEl.style.gridColumn=ci+1;labGrid.append(colEl);col.forEach((slot,ri)=>{
   const pane=lr("section","lab-pane"+(slot==labAct?" active":""));pane.dataset.path=slot.path;
-  pane.style.gridColumn=ci+1;pane.style.gridRow=col.length==1?"1 / span 2":String(ri+1);
   const head=lr("div","lab-pane-head"),name=lr("span",null,ts(slot.path)),x=lr("button",null,"×");
   x.title="Close this pane";x.setAttribute("aria-label","Close this pane");
   x.onclick=e=>{e.stopPropagation();labClosePane(slot)};
   head.append(name,x);head.draggable=true;head.ondragstart=e=>e.dataTransfer.setData(LAB_DND,slot.path);
-  const body=lr("div","lab-pane-body");pane.append(head,body);labGrid.append(pane);
+  const body=lr("div","lab-pane-body");pane.append(head,body);colEl.append(pane);
   if(slot==labAct){body.append(at(Ot.get(fi).kind=="pdf"?"#pdf":"#editor"));return}
   pane.addEventListener("pointerdown",e=>{if(e.target.closest("button,.lab-pane-head,img.embed"))return;labActivate(slot)});
   head.onclick=()=>labActivate(slot);
@@ -301,7 +302,7 @@ function labSplitRender(){
    labPanes.push(()=>{dead=true;v?.destroy()});
   }else{const host=lr("div","lab-pdf");body.append(host);const pv=new yx(host,{backup(){},toast(){},litNote(){},annotations(){}});
    pv.open(slot.path,f.handle).catch(()=>host.append(lr("p","empty","Could not open this PDF")));labPanes.push(()=>pv.close())}
- }));
+ });labRowGutter(colEl,col,ci)});
  labGutter();
  Jt?.requestMeasure();
 }
@@ -318,6 +319,19 @@ function labGutter(){
  g.ondblclick=()=>set(.5);
  g.onkeydown=e=>{if(e.key=="ArrowLeft"||e.key=="ArrowRight"){e.preventDefault();set(labRatio+(e.key=="ArrowLeft"?-.03:.03))}};
  place();labGrid.append(g)}
+let labRows=(()=>{const v=labSafe(()=>JSON.parse(localStorage.getItem("labrador-split-rows")));return Array.isArray(v)&&v.length==2&&v.every(x=>x>=.15&&x<=.85)?v:[.5,.5]})();
+function labRowGutter(colEl,col,ci){
+ if(col.length<2)return;
+ const g=lr("div","lab-hgutter");g.setAttribute("role","separator");g.setAttribute("aria-orientation","horizontal");g.setAttribute("aria-label","Resize stacked panes");g.tabIndex=0;g.title="Drag to resize. Double-click to reset.";
+ const place=()=>{g.style.top=labRows[ci]*100+"%";colEl.style.gridTemplateRows=`minmax(0,${labRows[ci]}fr) minmax(0,${1-labRows[ci]}fr)`};
+ const set=v=>{labRows[ci]=Math.min(.85,Math.max(.15,v));place();labSafe(()=>localStorage.setItem("labrador-split-rows",JSON.stringify(labRows)));Jt?.requestMeasure()};
+ let drag=false;
+ g.onpointerdown=e=>{drag=true;g.classList.add("dragging");document.body.classList.add("resizing-row");g.setPointerCapture(e.pointerId);e.preventDefault()};
+ g.onpointermove=e=>{if(!drag)return;const r=colEl.getBoundingClientRect();set((e.clientY-r.top)/r.height)};
+ g.onpointerup=g.onpointercancel=()=>{drag=false;g.classList.remove("dragging");document.body.classList.remove("resizing-row")};
+ g.ondblclick=()=>set(.5);
+ g.onkeydown=e=>{if(e.key=="ArrowUp"||e.key=="ArrowDown"){e.preventDefault();set(labRows[ci]+(e.key=="ArrowUp"?-.03:.03))}};
+ place();colEl.append(g)}
 async function labActivate(slot){
  if(slot==labAct||is.busy)return;await vA();if(On)return;
  labAct=slot;await vr(slot.path);
@@ -564,7 +578,7 @@ function litDraw(){
   const r=lr("div","lit-dots");r.setAttribute("role","group");r.setAttribute("aria-label","Relevance of "+it.key);for(let n=1;n<=5;n++){const d=lr("button","lit-dot"+(n<=+it.relevance?" on":""));d.type="button";d.disabled=!it.hasNote;d.title=+it.relevance==n?"Clear relevance":"Relevance "+n+" of 5";d.setAttribute("aria-label","Relevance "+n);d.onclick=()=>litSet(it,"relevance",+it.relevance==n?"":String(n));r.append(d)}td(r);
   const tp=document.createElement("input");tp.className="lit-tp";tp.value=it.topics;tp.placeholder="add topics";tp.disabled=!it.hasNote;tp.onchange=()=>litSet(it,"topics",tp.value.trim());td(tp);
   const cn=td();for(const x of it.rels){const chip=lr("span","lit-rel",x.rel+" "+x.target);chip.style.setProperty("--c",LIT_REL[x.rel]);cn.append(chip)}
-  const acts=lr("div","lit-rowacts"),sp=lr("button","lit-split");sp.type="button";sp.title=it.hasNote?"Split-screen view":"Split-screen view (no note for this resource)";sp.setAttribute("aria-label","Split-screen view");sp.disabled=!it.hasNote;sp.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="3" width="6" height="10" rx="1.3"/><rect x="8.5" y="3" width="6" height="10" rx="1.3"/><path d="M1.5 6h6M8.5 6h6"/></svg>';sp.onclick=()=>litSplitWindow(it);const cite=lr("button",null,"Cite");cite.title="Copy citation";cite.title="Copy \\cite{"+it.key+"}";
+  const acts=lr("div","lit-rowacts"),sp=lr("button","lit-split");sp.type="button";sp.title=it.hasNote?"Split-screen view":"Split-screen view (no note for this resource)";sp.setAttribute("aria-label","Split-screen view");sp.disabled=!it.hasNote;sp.innerHTML=labIcon("split");sp.onclick=()=>litSplitWindow(it);const cite=lr("button",null,"Cite");cite.title="Copy citation";cite.title="Copy \\cite{"+it.key+"}";
   cite.onclick=async()=>{const s=`\\cite{${it.key}}`;try{await navigator.clipboard.writeText(s)}catch{prompt("Copy this:",s);return}ec("Copied "+s)};
   const more=lr("button",null,"⋯");more.title="Actions";more.onclick=()=>_me(more,[
    ...(it.hasNote?[["Open note",()=>{litHide();labExitSplit();vr(it.note)}],["Connect to another resource",()=>litConnect(it)]]:[]),
@@ -591,7 +605,7 @@ at("#lit-synth").onclick=()=>litSynthesis(litSel);
 at("#lit-export").onclick=async()=>{try{await litWriteBib();
  if(!await Sx(LIT)){ec("Add a resource first");return}
  const u=URL.createObjectURL(new Blob([await litRead(LIT+"/references.bib")],{type:"text/plain"})),a=document.createElement("a");a.href=u;a.download="references.bib";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){alert("Could not export: "+e.message)}};
-{const b=lr("button",null,"Literature");b.id="litbtn";b.onclick=litShow;at("#bottomnav").prepend(b)}
+at("#litbtn").onclick=litShow;
 const litVr=vr;vr=async function(p,g){litHide();await litVr(p,g)};
 // ---------- colored connections in the graph ----------
 let litEdges=new Map;
@@ -601,6 +615,136 @@ const litHI=HI;HI=async function(){litHide();litEdges=new Map;
  await litHI()};
 at("#graphbtn").onclick=()=>{labForceGraph=true;HI()};
 
+// ===== Labrador 0.11.2: icon rail, tools, bullets, LaTeX helpers, PDF outline =====
+// ---------- icons (original, minimal) ----------
+const LAB_ICON={
+ book:'<path d="M2.5 4.8c2.6-.8 5.1-.5 7.5 1.2 2.4-1.7 4.9-2 7.5-1.2v10.9c-2.6-.8-5.1-.5-7.5 1.2-2.4-1.7-4.9-2-7.5-1.2z"/><path d="M10 6v10.9"/>',
+ graph:'<circle cx="4.5" cy="14.5" r="2"/><circle cx="10.5" cy="4.8" r="2"/><circle cx="16" cy="13" r="2"/><path d="M5.6 12.8l3.8-6.3M12.2 5.9l2.6 5.2M6.5 14.2l7.4-1"/>',
+ tools:'<path d="M13.2 2.8a4 4 0 0 0-3.7 5.4l-6 6a1.7 1.7 0 0 0 2.4 2.4l6-6a4 4 0 0 0 5.4-3.7l-2.4 2.4-2.1-.5-.5-2.1 2.4-2.4a4 4 0 0 0-1.5-1.5z"/>',
+ table:'<rect x="2.5" y="3.5" width="15" height="13" rx="1.8"/><path d="M2.5 8h15M2.5 12.2h15M8 8v8.5M13 8v8.5"/>',
+ palette:'<path d="M10 2.5a7.5 7.5 0 1 0 0 15c1 0 1.7-.8 1.7-1.6 0-.5-.3-.9-.5-1.3-.3-.5-.1-1.1.6-1.1h1.7a3.5 3.5 0 0 0 3.5-3.5C17 5.6 14 2.5 10 2.5z"/><circle cx="6.3" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="8.4" cy="6" r=".9" fill="currentColor" stroke="none"/><circle cx="12.4" cy="6" r=".9" fill="currentColor" stroke="none"/>',
+ sigma:'<path d="M15.2 4.5H5.5l4.6 5.5-4.6 5.5h9.7"/>',
+ split:'<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/>'
+};
+function labIcon(k){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LAB_ICON[k]+'</svg>'}
+at("#litbtn").innerHTML=labIcon("book");at("#graphbtn").innerHTML=labIcon("graph");at("#toolsbtn").innerHTML=labIcon("tools");
+// the rail shows which view is open
+{const sync=()=>{at("#litbtn").classList.toggle("active",document.body.classList.contains("lab-lit-open"));at("#graphbtn").classList.toggle("active",!at("#graph").hidden&&!document.body.classList.contains("lab-lit-open"))};
+ new MutationObserver(sync).observe(at("#graph"),{attributes:true,attributeFilter:["hidden"]});new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});sync()}
+// ---------- Tools pop-up ----------
+const LAB_MACRO_TEMPLATE=`# LaTeX macros
+
+Write one definition per line. They apply to every note ($...$ and $$...$$). Reopen a note after changing this file to see the change.
+
+Supported forms (optional arguments in square brackets are not supported):
+
+\\newcommand{\\R}{\\mathbb{R}}
+\\newcommand{\\norm}[1]{\\left\\lVert #1 \\right\\rVert}
+\\newcommand{\\inner}[2]{\\langle #1, #2 \\rangle}
+\\DeclareMathOperator{\\argmin}{arg\\,min}
+`;
+async function labOpenMacros(){
+ if(!ro||is.busy)return;let p=[...Ot.keys()].find(k=>Ui(k)=="macros.md");
+ if(!p){p="Macros.md";await Kh(p,LAB_MACRO_TEMPLATE);await Xs()}
+ litHide();labExitSplit();await vr(p)}
+const labToolList=[["table","Insert table","Alt + T",()=>at("#tablebtn").click(),true],["palette","Insert palette","",()=>labInsertPalette(),true],["sigma","LaTeX macros","",()=>labOpenMacros(),false]];
+{const pop=at("#lab-tools"),btn=at("#toolsbtn");
+ for(const [ic,name,hint,fn] of labToolList){const b=lr("button");b.type="button";b.setAttribute("role","menuitem");b.dataset.tool=name;b.innerHTML=labIcon(ic)+"<span>"+name+"</span>"+(hint?"<kbd>"+hint+"</kbd>":"");b.onclick=()=>{close();fn()};pop.append(b)}
+ function close(){pop.hidden=true;btn.setAttribute("aria-expanded","false");btn.classList.remove("open")}
+ function open(){const md=!!ro&&!!Jt&&Ot.get(fi)?.kind=="md";[...pop.children].forEach((b,i)=>b.disabled=labToolList[i][4]&&!md);
+  const r=btn.getBoundingClientRect();pop.style.top=Math.max(8,r.top)+"px";pop.hidden=false;btn.setAttribute("aria-expanded","true");btn.classList.add("open")}
+ btn.onclick=e=>{e.stopPropagation();pop.hidden?open():close()};
+ addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!btn.contains(e.target))close()},true);
+ addEventListener("keydown",e=>{if(e.key=="Escape"&&!pop.hidden){close();btn.focus()}});
+}
+// ---------- list bullets, math source style and live preview ----------
+let labMacros={},labMacrosVer=0;
+function labKatex(tex,display){try{return dB.renderToString(tex,{displayMode:!!display,throwOnError:false,trust:false,macros:{...labMacros}})}catch{return'<span class="lab-mathbad">?</span>'}}
+Xo.renderer.rules.math=(t,e)=>labKatex(t[e].meta.tex,!!t[e].meta.block);
+class LabMathPrev extends dr{constructor(t,d){super();this.t=t;this.d=d;this.v=labMacrosVer}
+ eq(o){return o.t==this.t&&o.d==this.d&&o.v==this.v}
+ toDOM(){const w=document.createElement("div");w.className="lab-mathprev"+(this.d?" display":"");w.innerHTML=labKatex(this.t,this.d);return w}
+ ignoreEvent(){return true}}
+const LAB_FENCE_RE=/^ {0,3}(```|~~~)/,LAB_BUL_RE=/^(\s*)([-*+])(?=\s)(?!\s+\[[ xX]\](\s|$))/,LAB_HR_RE=/^\s*([-*_])(\s*\1){2,}\s*$/;
+const LAB_MATH_RE=/(?<![\\$])\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)/g;
+function labDeco(state){
+ const doc=state.doc,out=[],head=state.selection.main.head,fenced=[];let fence=false,fs=0;
+ for(let i=1;i<=doc.lines;i++){const l=doc.line(i);
+  if(LAB_FENCE_RE.test(l.text)){if(!fence){fence=true;fs=l.from}else{fence=false;fenced.push([fs,l.to])}continue}
+  if(fence)continue;
+  const m=LAB_BUL_RE.exec(l.text);
+  if(m&&!LAB_HR_RE.test(l.text)){const a=l.from+m[1].length;out.push(_e.mark({class:"lab-bullet"}).range(a,a+1))}}
+ if(fence)fenced.push([fs,doc.length]);
+ const text=doc.toString();LAB_MATH_RE.lastIndex=0;
+ for(let m;m=LAB_MATH_RE.exec(text);){
+  const from=m.index,to=from+m[0].length;
+  if(fenced.some(r=>from>=r[0]&&from<=r[1]))continue;
+  const ls=text.lastIndexOf("\n",from-1)+1,ticks=(text.slice(ls,from).match(/`/g)||[]).length;if(ticks%2)continue;
+  const display=m[1]!=null,tex=(display?m[1]:m[2]).trim();
+  out.push(_e.mark({class:"lab-mathsrc"+(display?" disp":"")}).range(from,to));
+  if(tex&&head>from&&head<to)out.push(_e.widget({widget:new LabMathPrev(tex,display),block:true,side:1}).range(doc.lineAt(to).to));
+ }
+ return _e.set(out,true)}
+const labDecoField=Xi.define({create:labDeco,update:(v,tr)=>tr.docChanged||tr.selection?labDeco(tr.state):v,provide:f=>Le.decorations.from(f)});
+// ---------- "$" closes itself ----------
+at("#editor").addEventListener("keydown",e=>{
+ if(!Jt||e.isComposing||e.metaKey||(e.ctrlKey&&!e.altKey)||!e.target.closest?.(".cm-content")||Jt.state.readOnly)return;
+ const st=Jt.state,sel=st.selection.main,doc=st.doc,p=sel.head,at1=(i)=>i<0||i>doc.length?"":doc.sliceString(i,i+1);
+ if(e.key=="$"){
+  if(!sel.empty){e.preventDefault();Jt.dispatch({changes:[{from:sel.from,insert:"$"},{from:sel.to,insert:"$"}],selection:{anchor:sel.from+1,head:sel.to+1}});return}
+  const prev=at1(p-1),next=at1(p);if(prev=="\\")return;
+  e.preventDefault();
+  if(next=="$"){
+   if(prev=="$"&&at1(p-2)!="$"&&at1(p+1)!="$")Jt.dispatch({changes:{from:p,insert:"$$"},selection:{anchor:p+1}});
+   else Jt.dispatch({selection:{anchor:p+1}});
+  }else Jt.dispatch({changes:{from:p,insert:"$$"},selection:{anchor:p+1}});
+ }else if(e.key=="Backspace"&&sel.empty&&at1(p-1)=="$"&&at1(p)=="$"&&at1(p-2)!="\\"){
+  e.preventDefault();Jt.dispatch({changes:{from:p-1,to:p+1},selection:{anchor:p-1}});
+ }},true);
+// ---------- \newcommand macros from Macros.md ----------
+function labParseMacros(src){
+ const out={},re=/\\(newcommand|renewcommand|providecommand|DeclareMathOperator\*?|def)(?![a-zA-Z])/g;
+ const grp=(s,i)=>{while(/\s/.test(s[i]||""))i++;if(s[i]!="{")return null;let d=0,j=i;for(;j<s.length;j++){const c=s[j];if(c=="\\"){j++;continue}if(c=="{")d++;else if(c=="}"){d--;if(!d)break}}return d?null:[s.slice(i+1,j),j+1]};
+ const nameAt=(s,i)=>{const g=grp(s,i);if(g){const n=g[0].trim();return/^\\([a-zA-Z]+|.)$/.test(n)?[n,g[1]]:null}const m=/^\s*(\\[a-zA-Z]+|\\.)/.exec(s.slice(i));return m?[m[1],i+m[0].length]:null};
+ for(let m;m=re.exec(src);){
+  const kind=m[1];let i=re.lastIndex;
+  if(kind=="def"){const n=nameAt(src,i);if(!n)continue;i=n[1];i+=/^(#\d)*/.exec(src.slice(i))[0].length;const b=grp(src,i);if(!b)continue;out[n[0]]=b[0];re.lastIndex=b[1];continue}
+  const n=nameAt(src,i);if(!n)continue;i=n[1];
+  if(kind.startsWith("DeclareMathOperator")){const b=grp(src,i);if(!b)continue;out[n[0]]=(kind.endsWith("*")?"\\operatorname*{":"\\operatorname{")+b[0]+"}";re.lastIndex=b[1];continue}
+  const k=/^\s*\[\d\]/.exec(src.slice(i));if(k)i+=k[0].length;
+  const b=grp(src,i);if(!b)continue;out[n[0]]=b[0];re.lastIndex=b[1]}
+ return out}
+async function labLoadMacros(){
+ try{const p=[...Ot.keys()].find(k=>Ui(k)=="macros.md");const next=p?labParseMacros(await litRead(p)):{};
+  if(JSON.stringify(next)!=JSON.stringify(labMacros)){labMacros=next;labMacrosVer++}}catch{}}
+{const rawVr=vr;vr=async function(p,g){await labLoadMacros();return rawVr(p,g)}}
+{const rawXs=Xs;Xs=async function(){const r=await rawXs.apply(this,arguments);await labLoadMacros();return r};
+ const rawVA=vA;vA=function(){const was=fi,r=rawVA.apply(this,arguments);return Promise.resolve(r).then(x=>{if(was&&Ui(was)=="macros.md")labLoadMacros();return x})}}
+// ---------- PDF outline in the right sidebar ----------
+let labMainPdf=null,labOutTok=0,labOutKey=null,labOutClosed=new Set();
+async function labDestPage(v,dest){try{let d=dest;if(typeof d=="string")d=await v.doc.getDestination(d);if(!Array.isArray(d))return null;const r=d[0];return typeof r=="object"?(await v.doc.getPageIndex(r))+1:r+1}catch{return null}}
+async function labPdfOutline(v){
+ const box=at("#outlinebox"),list=at("#outline");if(!v||!v.doc||Ot.get(fi)?.kind!="pdf"||v.path!=fi)return;
+ const tok=++labOutTok;box.hidden=false;
+ let items=null;try{items=await v.doc.getOutline()}catch{}
+ if(tok!=labOutTok||fi!=v.path)return;
+ list.replaceChildren();
+ if(!items||!items.length){list.append(lr("p","empty","This PDF has no outline"));return}
+ const key=v.path;if(labOutKey!=key){labOutKey=key;labOutClosed=new Set()}
+ const rows=[];const bar=lr("div","outline-bar");const all=lr("button","outline-all","Collapse all");bar.append(all);list.append(bar);
+ const setAll=close=>{for(const r of rows){if(r.hasKids){if(close)labOutClosed.add(r.id);else labOutClosed.delete(r.id)}}sync()};
+ const sync=()=>{let any=false;for(const r of rows){r.row.hidden=r.anc.some(a=>labOutClosed.has(a));if(r.hasKids){const c=labOutClosed.has(r.id);r.tg.textContent=c?"\u25B8":"\u25BE";r.tg.setAttribute("aria-expanded",String(!c));if(!c)any=true}}all.textContent=any?"Collapse all":"Expand all";all.hidden=!rows.some(r=>r.hasKids)};
+ all.onclick=()=>setAll(all.textContent=="Collapse all");
+ const add=(arr,depth,anc,pre)=>{arr.forEach((it,ix)=>{const id=pre+"/"+ix+":"+(it.title||"");const kids=!!it.items?.length;const row=lr("div","outline-row");row.style.paddingLeft=2+Math.min(depth,6)*12+"px";
+  const tg=lr("button","outline-tg",kids?"\u25BE":"");if(!kids)tg.disabled=true;
+  const b=lr("button","outline",(it.title||"").trim()||"(untitled)");b.onclick=async()=>{const pg=await labDestPage(v,it.dest);if(pg)v.goto(pg)};
+  tg.onclick=()=>{if(labOutClosed.has(id))labOutClosed.delete(id);else labOutClosed.add(id);sync()};
+  row.append(tg,b);list.append(row);rows.push({id,row,tg,hasKids:kids,anc});
+  if(kids)add(it.items,depth+1,[...anc,id],id)})};
+ add(items,0,[],"");sync()}
+{const rawOpen=yx.prototype.open;
+ yx.prototype.open=async function(...a){const r=await rawOpen.apply(this,a);if(this.root===at("#pdf")){labMainPdf=this;labSafe(()=>labPdfOutline(this))}return r}}
+{const rawZ=$Z;$Z=function(){rawZ.apply(this,arguments);if(labMainPdf&&Ot.get(fi)?.kind=="pdf"&&labMainPdf.path==fi)labSafe(()=>labPdfOutline(labMainPdf))}}
 // ===== Labrador 0.10.0: second window =====
 if(labSecondary){
  document.title="Labrador (2)";
@@ -611,4 +755,22 @@ if(labSecondary){
   await labSecHI()};
  at("#graphbtn").onclick=()=>{labForceGraph=true;HI()};
 }
+
+// ---------- 0.11.2: open URLs written in the text editor ----------
+// Click (or Ctrl/Cmd+click, or middle-click) on a web address in a note opens it in a new tab.
+// The opening itself is done by guard.js, which accepts only real user events.
+{const URL_RE=/\[[^\]\n]*\]\(\s*<?((?:https?:\/\/|mailto:)[^\s)>]+)>?[^)\n]*\)|<((?:https?:\/\/|mailto:)[^\s>]+)>|(?:https?:\/\/)[^\s<>()\[\]]+/gi;
+ const urlAt=(view,ev)=>{const pos=view.posAtCoords({x:ev.clientX,y:ev.clientY});if(pos==null)return null;
+  const line=view.state.doc.lineAt(pos),off=pos-line.from;URL_RE.lastIndex=0;let m;
+  while((m=URL_RE.exec(line.text))){if(off>=m.index&&off<=m.index+m[0].length){let u=m[1]||m[2]||m[0];u=u.replace(/[.,;:!?]+$/,"");return u}}return null};
+ const viewOf=ev=>{const el=ev.target&&ev.target.closest&&ev.target.closest(".cm-editor");return el?Le.findFromDOM(el):null};
+ const go=(ev,aux)=>{if(!ev.isTrusted||ev.altKey||ev.shiftKey)return;if(aux&&ev.button!==1)return;if(!aux&&ev.button!==0)return;
+  const view=viewOf(ev);if(!view)return;
+  if(ev.target.closest&&ev.target.closest(".cm-widgetBuffer,.lab-mathprev,.katex"))return;
+  const sel=view.state.selection.main;if(!sel.empty&&!aux)return;
+  const u=urlAt(view,ev);if(!u)return;window.labOpenLink(u,ev);if(aux)ev.preventDefault()};
+ document.addEventListener("click",ev=>go(ev,false),true);
+ document.addEventListener("auxclick",ev=>go(ev,true),true);
+ document.addEventListener("mousedown",ev=>{if(ev.button===1&&viewOf(ev))ev.preventDefault()},true);
+ document.addEventListener("mousemove",ev=>{const v=viewOf(ev);const c=v?.contentDOM;if(!c)return;const on=!!urlAt(v,ev);if(c.classList.contains("lab-onlink")!==on)c.classList.toggle("lab-onlink",on)},true)}
 })();

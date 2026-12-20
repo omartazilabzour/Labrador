@@ -96,4 +96,4 @@ with sync_playwright() as p:
     print('errors:',errs)
     pg.screenshot(path='/tmp/s3.png')
     b.close()
-print(sum(1 for _,c in R if c),'/',len(R))
+print(sum(1 for _,c in R if c),'/',len(R));sys.exit(0 if all(c for _,c in R) else 1)

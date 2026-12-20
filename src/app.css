@@ -81,7 +81,7 @@ details[open]>summary>.chev{transform:rotate(45deg)}
 
 body.noright{grid-template-columns:var(--left-width,270px) 1fr}body.noright aside.right{display:none}
 #paneltoggle{padding:5px;display:flex}#paneltoggle svg{width:17px;height:17px}body:not(.ready) #paneltoggle{display:none}
-.outline{display:block;width:100%;text-align:left;border:0;background:transparent;padding:4px 6px;overflow-wrap:anywhere}.outline:hover{background:var(--bg)}
+.outline-bar{display:flex;justify-content:flex-end;padding:0 4px 4px}.outline-all{border:0!important;background:transparent!important;color:var(--mut);font-size:12px;padding:2px 6px;cursor:pointer}.outline-all:hover{color:var(--fg)}.outline-row{display:flex;align-items:flex-start}.outline-row[hidden]{display:none}.outline-tg{flex:0 0 18px;width:18px;border:0!important;background:transparent!important;color:var(--mut);font-size:11px;padding:4px 0;cursor:pointer}.outline-tg:disabled{cursor:default}.outline-row .outline{flex:1;min-width:0;width:auto}.outline{display:block;width:100%;text-align:left;border:0;background:transparent;padding:4px 6px;overflow-wrap:anywhere}.outline:hover{background:var(--bg)}
 #files .file,#files .folder{display:flex;align-items:center;gap:4px;padding-top:3px;padding-bottom:3px;padding-right:2px;border-radius:6px;cursor:pointer;min-height:28px}
 #files .folder{font-weight:400}#files .folder:hover{background:var(--bg)}
 #files .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -162,7 +162,7 @@ body.noright #right-resizer,body:not(.ready) #right-resizer{display:none}
 #bottomnav #lab-shortcuts{width:100%;margin:0;font:inherit;padding:5px 9px}
 .lab-drop{outline:2px solid var(--acc);outline-offset:-2px;border-radius:6px}
 body.lab-dragging #files{min-height:100%;padding-bottom:48px}
-#lab-split{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line)}
+#lab-split{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);gap:1px;background:var(--line)}
 #lab-split[hidden]{display:none}
 body.lab-splitting #note-heading{display:none!important}
 .lab-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
@@ -239,3 +239,40 @@ body.lab-lit-open #labrador-topbar{display:none}
 .lit-dot:disabled{cursor:default}
 .lit-split{display:inline-flex;align-items:center;justify-content:center;padding:4px 7px!important}
 .lit-split svg{width:16px;height:16px;display:block}
+/* ===== Labrador 0.10.2 ===== */
+.lab-col{position:relative;display:grid;grid-template-rows:minmax(0,1fr);gap:1px;background:var(--line);min-width:0;min-height:0}
+.lab-hgutter{position:absolute;left:0;right:0;height:11px;margin-top:-5px;z-index:4;cursor:row-resize;touch-action:none}
+.lab-hgutter::after{content:"";position:absolute;top:4px;left:0;right:0;height:3px;background:transparent}
+.lab-hgutter:hover::after,.lab-hgutter:focus-visible::after,.lab-hgutter.dragging::after{background:var(--acc)}
+body.resizing-row,body.resizing-row *{cursor:row-resize!important;user-select:none!important}
+/* ===== Labrador 0.11.0 ===== */
+:root{--rail-w:56px}
+body{padding-left:var(--rail-w)}
+#left-resizer{left:calc(var(--rail-w) + var(--left-width,270px) - 4px)}
+body:not(.ready) #lab-rail{visibility:hidden}
+#lab-rail{position:fixed;z-index:40;left:0;top:0;bottom:0;width:var(--rail-w);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:color-mix(in srgb,var(--side) 93%,#000);border-right:1px solid var(--line)}
+#lab-rail .rail-btn{position:relative;width:42px;height:42px;margin:0;padding:0;border:0!important;border-radius:10px;background:transparent!important;color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#lab-rail .rail-btn svg{width:24px;height:24px}
+#lab-rail .rail-btn:hover,#lab-rail .rail-btn.open{background:color-mix(in srgb,var(--fg) 9%,transparent)!important;color:var(--fg)}
+#lab-rail .rail-btn.active{background:color-mix(in srgb,var(--acc) 15%,transparent)!important;color:var(--acc)}
+#lab-rail .rail-btn::after{content:attr(data-label);position:absolute;left:calc(100% + 9px);top:50%;transform:translateY(-50%);background:#222;color:#fff;font-size:12px;line-height:1;padding:6px 9px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:60}
+#lab-rail .rail-btn:hover::after,#lab-rail .rail-btn:focus-visible::after{opacity:1}
+#lab-rail .rail-btn.open::after{opacity:0}
+#lab-tools{position:fixed;z-index:50;left:calc(var(--rail-w) + 6px);width:240px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0003}
+#lab-tools[hidden]{display:none}
+#lab-tools button{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 10px;border:0!important;border-radius:7px;background:transparent!important;text-align:left;color:var(--fg);cursor:pointer}
+#lab-tools button:hover:not(:disabled){background:var(--side)!important}
+#lab-tools button:disabled{opacity:.4;cursor:default}
+#lab-tools button svg{width:18px;height:18px;flex:none}
+#lab-tools button span{flex:1}
+#lab-tools kbd{font:11px ui-monospace,monospace;color:var(--mut)}
+#tablebtn,#lab-palettebtn{display:none!important}
+.lab-bullet{font-size:0!important;color:transparent!important}
+.lab-bullet::after{content:"\2022";display:inline-block;font-size:var(--size,16px);line-height:1;color:color-mix(in srgb,var(--fg) 62%,var(--bg))}
+.lab-mathsrc{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em;color:color-mix(in srgb,var(--acc) 80%,var(--fg));background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:4px}
+.lab-mathprev{margin:2px 0 8px;padding:8px 14px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:0 6px 6px 0;overflow-x:auto}
+.lab-mathprev.display{text-align:center}
+.lab-mathprev .katex-display{margin:.2em 0}
+
+:root[data-theme=dark] .cm-content{caret-color:#fff}:root[data-theme=dark] .cm-cursor,:root[data-theme=dark] .cm-dropCursor{border-left-color:#fff!important}
+.cm-content.lab-onlink{cursor:pointer}
