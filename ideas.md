@@ -5,18 +5,18 @@
 - An important thing that I want to ensure is security. I want absolutely no interaction of the .html file with the outside, it should only interact with local files, and not allow anyone in anyway to have access to the information on my computer without my consent. If anything, this is my TOP PRIORITY.
 
 # Ideas for improvements from 0.10.0
-- In the literature window, change the splitscreen button logo into this one : https://thenounproject.com/icon/split-6450398/
+- In the literature window, change the splitscreen button logo into this one : https://thenounproject.com/icon/split-6450398/ ✅
 - When writing Latex :
- - when I input the "$" character, automatically write a second one right next to it to close it.
- - When I'm writing equations, I want the text font to appear different to help me write it more easily, like on obsidian there is a preview when writing equations in latex.
- - Allow to define a set of \newcommand like in latex to have my own commands that I can reuse, with arguments, to write some operators quicker.
-- Add a small width, unretractible sidebar (to the left of the existing sidebar) that is going to be a general menu sidebar with buttons that can intervene in almost all uses of Labrador. Then displace existing buttons on this sidebar ;
-  - Literature button : the button is going to be only an open book flaticon, showing "Literature" only when I hover it with my mouse
-  - Graph button : same logic, only a graph flaticon
-  - "Insert Table" button : with a Table flaticon to insert tables on notes
-  - "Insert Palette" button : with a painting palette flaticon, to insert a palette on notes
-- Itemized lists starting with "-" or "*" don't appear as bulletpoints, make it happen
-- Add an outline section in the right side bar when viewing pdfs
+ - when I input the "$" character, automatically write a second one right next to it to close it. ✅
+ - When I'm writing equations, I want the text font to appear different to help me write it more easily, like on obsidian there is a preview when writing equations in latex. ✅
+ - Allow to define a set of \newcommand like in latex to have my own commands that I can reuse, with arguments, to write some operators quicker.✅
+- Add a small width, unretractible sidebar (to the left of the existing sidebar) that is going to be a general menu sidebar with buttons that can intervene in almost all uses of Labrador. Then displace existing buttons on this sidebar ;✅
+  - Literature button : the button is going to be only an open book flaticon, showing "Literature" only when I hover it with my mouse ✅
+  - Graph button : same logic, only a graph flaticon ✅
+  - "Insert Table" button : with a Table flaticon to insert tables on notes✅
+  - "Insert Palette" button : with a painting palette flaticon, to insert a palette on notes ✅
+- Itemized lists starting with "-" or "*" don't appear as bulletpoints, make it happen ✅
+- Add an outline section in the right side bar when viewing pdfs ✅
 # Version 0.9.0
 - Split screen notes should have an adjustable width ✅
 - in the left sidebar work tree, I should be able to drag and drop folders to change their location in the folder ✅
