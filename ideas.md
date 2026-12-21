@@ -4,6 +4,9 @@
 - For each new version, write an updated README.md file, as well as a commit message that I'll use to keep track of the versioning on my personal github.
 - An important thing that I want to ensure is security. I want absolutely no interaction of the .html file with the outside, it should only interact with local files, and not allow anyone in anyway to have access to the information on my computer without my consent. If anything, this is my TOP PRIORITY.
 
+# Ideas for improvements from 0.11.0
+- Add a shortcut for openning the literature tab (Ctrl + L)
+-  
 # Ideas for improvements from 0.10.0
 - In the literature window, change the splitscreen button logo into this one : https://thenounproject.com/icon/split-6450398/ ✅
 - When writing Latex :
