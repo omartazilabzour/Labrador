@@ -6,7 +6,15 @@
 
 # Ideas for improvements from 0.11.0
 - Add a shortcut for openning the literature tab (Ctrl + L)
--  
+- The shortcuts button should be moved in the tools button in the left rail. The "Settings" button should be a rail button itself, always at the lowest position among the other rail buttons. The "Change folder" button should be in the "Settings" pop up menu.
+- Better "Graph" menu just like in obsidian :
+ - It should be possible to filter the nodes that are shown, either by key words, by wether or not they are connected to other nodes ("Orphans"), whether or not they correspond to a file (and not a note), and wether or not they are the last not of the graph branch (they don't point to any other note)
+ - It should be possible to create "Groups" through a search bar query. The type of query is indicated first in the form "type:", and the query is after the colon. Query types include "path:" (files/notes in the same directory), "tag:" (notes with the same tag), "line:" (files that contain the query keywords in the same line), "section" where the file contains the queried section. For this part you can largely take inspiration from Obsidian, their thing is very efficient. You can configure the color correponding to each group, and every node corresponding to this group then uses the color. Groups can be added or removed.
+ - You sould be able to configure the way nodes and edges are shown through cursor values (for node size, edge thickness etc), and also for the Forces that describe how the nodes interact. Again, for this part, take inspiration from the Graph options in obsidian.
+- I want to add a "Tasks" menu to the left rail. I want you to think of a way to efficiently organise my tasks, knowing that:
+ - I get new tasks everyday and some are more important/urgent than other. Others are long term
+ - Some tasks have sub tasks, and I want to be able to include context to handle them
+ - I don't want it to be another set of post it notes that accumulate endlessly and drown the important tasks. I want you to think of a way to be more organised in the most efficient way. Before coding anything for this section, make suggestions, ask me questions, and when I say so you can start implementing your solution.  
 # Ideas for improvements from 0.10.0
 - In the literature window, change the splitscreen button logo into this one : https://thenounproject.com/icon/split-6450398/ ✅
 - When writing Latex :
