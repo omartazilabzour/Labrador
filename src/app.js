@@ -1,5 +1,5 @@
 // Labrador v0.6.0 navigation, tabs, nested Markdown lists, shortcuts and session restore.
-const LAB_VERSION="0.11.2", LAB_TABS_KEY="labrador-open-tabs", LAB_LAST_KEY="labrador-last-note";
+const LAB_VERSION="0.12.0", LAB_TABS_KEY="labrador-open-tabs", LAB_LAST_KEY="labrador-last-note";
 let labTabs=[],labHistory=[],labHistoryIndex=-1,labSuppressHistory=false,labForceGraph=false,labRestoredTabs=false;
 const labSafe=(fn)=>{try{return fn()}catch{return null}};
 // The guard (guard.js) cancels anything that would leave this file; tell the user when it does.
@@ -56,12 +56,12 @@ at("#editor").addEventListener("keydown",e=>{
 },true);
 // Keyboard shortcut reference: update this list whenever a shortcut is added or changed.
 const labShortcuts=[
- ["Open note switcher","Ctrl/⌘ + O"],["Create a new note","Alt + N"],["Save current note","Ctrl/⌘ + S"],
+ ["Open note switcher","Ctrl/⌘ + O"],["Create a new note","Alt + N"],["Open the Literature page","Alt + L"],["Find in the open PDF","Ctrl/⌘ + F"],["Save current note","Ctrl/⌘ + S"],
  ["Focus note search","Ctrl/⌘ + Shift + F"],["Insert a Markdown table","Alt + T"],
  ["Previous viewed note","Alt + ←"],["Next viewed note","Alt + →"],["Indent bullet / nested bullet","Tab"],["Outdent bullet","Shift + Tab"]
 ];
 function labRenderShortcuts(){const body=at("#lab-shortcuts-body");body.replaceChildren();for(const [action,keys] of labShortcuts){const tr=document.createElement("tr"),a=document.createElement("td"),k=document.createElement("td"),kbd=document.createElement("kbd");a.textContent=action;kbd.textContent=keys;k.append(kbd);tr.append(a,k);body.append(tr)}}
-at("#lab-shortcuts").onclick=()=>{labRenderShortcuts();at("#lab-shortcuts-dialog").showModal()};
+function labShowShortcuts(){labRenderShortcuts();at("#lab-shortcuts-dialog").showModal()}
 addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key==="ArrowLeft"){e.preventDefault();labMoveHistory(-1)}else if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key==="ArrowRight"){e.preventDefault();labMoveHistory(1)}});
 // Keep title and active tab in sync when a note is renamed or the editor changes.
 const labOldRename=tV;
@@ -255,6 +255,7 @@ at("#lab-tabs").addEventListener("dragstart",e=>{const t=e.target.closest?.(".la
 function labPdfBar(v){
  const bar=v.root?.querySelector?.(".pdfbar");if(!bar||bar.dataset.lab)return;bar.dataset.lab="1";
  for(const b of [...bar.querySelectorAll("button")])if(b.textContent=="Create literature note")b.remove();
+ labPdfFindInstall(v,bar);
  const n=v.doc?.numPages||0,wrap=lr("span","lab-pagejump"),inp=document.createElement("input");
  inp.type="text";inp.inputMode="numeric";inp.className="lab-pageinput";inp.setAttribute("aria-label","Go to page");inp.title="Type a page number and press Enter";
  wrap.append(lr("span",null,"Page"),inp,lr("span",null,"/ "+n));
@@ -389,7 +390,6 @@ const labHIBeforeSplit=HI;
 HI=async function(){if(labCols){await vA();if(On)return;labExitSplit()}await labHIBeforeSplit()};
 at("#graphbtn").onclick=()=>{labForceGraph=true;HI()};
 // ---------- buttons ----------
-at("#bottomnav").insertBefore(at("#lab-shortcuts"),at("#settingsbtn"));
 {const b=lr("button",null,"Insert palette");b.id="lab-palettebtn";b.onclick=labInsertPalette;at("#tablebtn").after(b);
  const t=at("#tablebtn"),sync=()=>b.hidden=t.hidden;new MutationObserver(sync).observe(t,{attributes:true,attributeFilter:["hidden"]});sync()}
 // ===== Labrador 0.9.0: literature manager =====
@@ -624,10 +624,14 @@ const LAB_ICON={
  table:'<rect x="2.5" y="3.5" width="15" height="13" rx="1.8"/><path d="M2.5 8h15M2.5 12.2h15M8 8v8.5M13 8v8.5"/>',
  palette:'<path d="M10 2.5a7.5 7.5 0 1 0 0 15c1 0 1.7-.8 1.7-1.6 0-.5-.3-.9-.5-1.3-.3-.5-.1-1.1.6-1.1h1.7a3.5 3.5 0 0 0 3.5-3.5C17 5.6 14 2.5 10 2.5z"/><circle cx="6.3" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="8.4" cy="6" r=".9" fill="currentColor" stroke="none"/><circle cx="12.4" cy="6" r=".9" fill="currentColor" stroke="none"/>',
  sigma:'<path d="M15.2 4.5H5.5l4.6 5.5-4.6 5.5h9.7"/>',
- split:'<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/>'
+ split:'<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/>',
+ keys:'<rect x="2" y="5" width="16" height="10" rx="2"/><path d="M5 8.3h1M8.5 8.3h1M12 8.3h1M15 8.3h.01M5 11.8h10"/>',
+ gear:'<circle cx="10" cy="10" r="2.6"/><path d="M10 2.4v2M10 15.6v2M2.4 10h2M15.6 10h2M4.6 4.6l1.4 1.4M14 14l1.4 1.4M15.4 4.6 14 6M6 14l-1.4 1.4"/>',
+ sliders:'<path d="M3 5.5h8M15 5.5h2M3 10h2M9 10h8M3 14.5h9M16 14.5h1"/><circle cx="13" cy="5.5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="14" cy="14.5" r="1.6"/>',
+ search:'<circle cx="8.8" cy="8.8" r="5.3"/><path d="m13 13 4 4"/>'
 };
 function labIcon(k){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LAB_ICON[k]+'</svg>'}
-at("#litbtn").innerHTML=labIcon("book");at("#graphbtn").innerHTML=labIcon("graph");at("#toolsbtn").innerHTML=labIcon("tools");
+at("#litbtn").innerHTML=labIcon("book");at("#graphbtn").innerHTML=labIcon("graph");at("#toolsbtn").innerHTML=labIcon("tools");at("#settingsbtn").innerHTML=labIcon("gear");
 // the rail shows which view is open
 {const sync=()=>{at("#litbtn").classList.toggle("active",document.body.classList.contains("lab-lit-open"));at("#graphbtn").classList.toggle("active",!at("#graph").hidden&&!document.body.classList.contains("lab-lit-open"))};
  new MutationObserver(sync).observe(at("#graph"),{attributes:true,attributeFilter:["hidden"]});new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});sync()}
@@ -647,7 +651,7 @@ async function labOpenMacros(){
  if(!ro||is.busy)return;let p=[...Ot.keys()].find(k=>Ui(k)=="macros.md");
  if(!p){p="Macros.md";await Kh(p,LAB_MACRO_TEMPLATE);await Xs()}
  litHide();labExitSplit();await vr(p)}
-const labToolList=[["table","Insert table","Alt + T",()=>at("#tablebtn").click(),true],["palette","Insert palette","",()=>labInsertPalette(),true],["sigma","LaTeX macros","",()=>labOpenMacros(),false]];
+const labToolList=[["table","Insert table","Alt + T",()=>at("#tablebtn").click(),true],["palette","Insert palette","",()=>labInsertPalette(),true],["sigma","LaTeX macros","",()=>labOpenMacros(),false],["keys","Keyboard shortcuts","",()=>labShowShortcuts(),false]];
 {const pop=at("#lab-tools"),btn=at("#toolsbtn");
  for(const [ic,name,hint,fn] of labToolList){const b=lr("button");b.type="button";b.setAttribute("role","menuitem");b.dataset.tool=name;b.innerHTML=labIcon(ic)+"<span>"+name+"</span>"+(hint?"<kbd>"+hint+"</kbd>":"");b.onclick=()=>{close();fn()};pop.append(b)}
  function close(){pop.hidden=true;btn.setAttribute("aria-expanded","false");btn.classList.remove("open")}
@@ -773,4 +777,135 @@ if(labSecondary){
  document.addEventListener("auxclick",ev=>go(ev,true),true);
  document.addEventListener("mousedown",ev=>{if(ev.button===1&&viewOf(ev))ev.preventDefault()},true);
  document.addEventListener("mousemove",ev=>{const v=viewOf(ev);const c=v?.contentDOM;if(!c)return;const on=!!urlAt(v,ev);if(c.classList.contains("lab-onlink")!==on)c.classList.toggle("lab-onlink",on)},true)}
+
+// ---------- 0.12.0: Alt+L opens Literature; Change folder lives in the Settings window ----------
+addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code=="KeyL"&&ro&&!document.querySelector("dialog[open]")){e.preventDefault();e.stopPropagation();at("#litbtn").click()}},true);
+at("#open").addEventListener("click",()=>{try{at("#settings").close()}catch{}});
+
+// ---------- 0.12.0: find in the open PDF ----------
+// A search box in the PDF toolbar. Matches are counted over the whole document (text taken from the PDF itself),
+// shown with the browser's CSS highlight (no change to the PDF file), and Enter / Shift+Enter move between them.
+{const hasHL=typeof CSS!=="undefined"&&!!CSS.highlights&&typeof Highlight!=="undefined";
+ const make=q=>{const w=q.trim().split(/\s+/).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));return w.length?new RegExp(w.join("\\s*"),"giu"):null};
+ const domRanges=(page,re)=>{const tl=page.querySelector(".textLayer");if(!tl)return null;
+  const nodes=[],offs=[];let s="";const wk=document.createTreeWalker(tl,NodeFilter.SHOW_TEXT);for(let n;n=wk.nextNode();){nodes.push(n);offs.push(s.length);s+=n.data}
+  const at_=pos=>{let lo=0,hi=nodes.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(offs[mid]<=pos)lo=mid;else hi=mid-1}return[nodes[lo],pos-offs[lo]]};
+  const out=[];re.lastIndex=0;for(const m of s.matchAll(re)){if(!m[0].length)continue;const r=document.createRange(),[sn,so]=at_(m.index),[en,eo_]=at_(m.index+m[0].length-1);r.setStart(sn,so);r.setEnd(en,eo_+1);out.push(r)}
+  return out};
+ function paint(v){const st=v._lf;if(!hasHL)return;if(!st||!st.re){CSS.highlights.delete("lab-find");CSS.highlights.delete("lab-find-cur");return}
+  const all=[],cur=[];let curRange=null;
+  for(const pg of v.pages.querySelectorAll(".page")){const n=+pg.dataset.n,rs=domRanges(pg,st.re);if(!rs)continue;
+   rs.forEach((r,k)=>{all.push(r);const m=st.matches[st.cur];if(m&&m.page==n&&m.k==k){cur.push(r);curRange=r}})}
+  CSS.highlights.set("lab-find",new Highlight(...all));
+  if(cur.length)CSS.highlights.set("lab-find-cur",new Highlight(...cur));else CSS.highlights.delete("lab-find-cur");
+  return curRange}
+ async function pageText(v,n){const st=v._lf;if(st.cache.has(n))return st.cache.get(n);const p=await v.doc.getPage(n),tc=await p.getTextContent();const t=tc.items.map(i=>i.str||"").join("");st.cache.set(n,t);return t}
+ async function jump(v,i){const st=v._lf;if(!st.matches.length)return;st.cur=((i%st.matches.length)+st.matches.length)%st.matches.length;const m=st.matches[st.cur];
+  v.goto(m.page);for(let t=0;t<40;t++){const pg=v.pages.querySelector('.page[data-n="'+m.page+'"]');if(pg&&pg.querySelector(".textLayer span"))break;await new Promise(r=>setTimeout(r,75))}
+  const r=paint(v);st.upd();const el=r&&r.startContainer.parentElement;if(el&&el.scrollIntoView)el.scrollIntoView({block:"center",inline:"nearest"})}
+ async function search(v,q){const st=v._lf,tok=++st.tok;st.q=q;st.re=make(q);st.matches=[];st.cur=-1;
+  if(!st.re){paint(v);st.upd();return}
+  const N=v.doc?.numPages||0;
+  for(let n=1;n<=N;n++){const t=await pageText(v,n);if(tok!=st.tok)return;let k=0;st.re.lastIndex=0;for(const m of t.matchAll(st.re)){if(!m[0].length)continue;st.matches.push({page:n,k:k++})}if(n%25==0)st.upd(true)}
+  if(tok!=st.tok)return;st.upd();
+  if(st.matches.length){const cur=(()=>{const r=v.pages.getBoundingClientRect(),p=[...v.pages.children].find(c=>c.getBoundingClientRect().bottom>r.top+40);return p?+p.dataset.n:1})();
+   let first=st.matches.findIndex(m=>m.page>=cur);if(first<0)first=0;await jump(v,first)}else paint(v)}
+ window.labPdfFindInstall=function(v,bar){
+  const wrap=lr("span","lab-find"),inp=document.createElement("input"),cnt=lr("span","lab-findcount",""),prev=lr("button","lab-findbtn","\u2191"),next=lr("button","lab-findbtn","\u2193");
+  inp.type="text";inp.className="lab-findinput";inp.placeholder="Find in file";inp.setAttribute("aria-label","Find in file");inp.spellcheck=false;inp.autocomplete="off";
+  prev.title="Previous match (Shift+Enter)";next.title="Next match (Enter)";prev.type=next.type="button";
+  wrap.append(inp,cnt,prev,next);bar.insertBefore(wrap,bar.querySelector(".hint")||null);
+  const st=v._lf={q:"",re:null,matches:[],cur:-1,cache:new Map,tok:0,upd:()=>{cnt.textContent=!st.q.trim()?"":st.matches.length?(st.cur>=0?st.cur+1:"\u2013")+" / "+st.matches.length:"No match"}};
+  let timer=0;inp.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>search(v,inp.value),180)};
+  const step=d=>{if(!st.matches.length)return;jump(v,(st.cur<0?0:st.cur)+d)};
+  prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+  inp.onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();if(inp.value!=st.q){clearTimeout(timer);search(v,inp.value)}else step(e.shiftKey?-1:1)}else if(e.key=="Escape"){inp.value="";search(v,"");inp.blur()}};
+ };
+ const origDraw=yx.prototype.draw;
+ yx.prototype.draw=async function(e){const r=await origDraw.call(this,e);try{if(this._lf?.re)paint(this)}catch{}return r};
+ addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()=="f"&&!at("#pdf").hidden&&!document.querySelector("dialog[open]")){const i=is.root?.querySelector?.(".lab-findinput");if(i){e.preventDefault();e.stopPropagation();i.focus();i.select()}}},true);
+}
+
+// ---------- 0.12.0: graph with filters, groups, display and force options ----------
+const LAB_GRAPH_DEFAULTS={search:"",showOrphans:true,showFiles:true,showEnds:true,groups:null,nodeSize:1,linkThickness:1,textFade:.35,arrows:false,centerForce:.5,repelForce:10,linkForce:1,linkDistance:100};
+{for(const k of Object.keys(LAB_GRAPH_DEFAULTS))if(labGraphPrefs[k]===undefined)labGraphPrefs[k]=LAB_GRAPH_DEFAULTS[k];
+ if(!Array.isArray(labGraphPrefs.groups)){labGraphPrefs.groups=Object.entries(labGraphPrefs.tagColors||{}).map(([tag,color])=>({q:"tag:"+tag,color}));labSaveGraphPrefs()}}
+// A query is "type:words". Types: path, tag, line, section. Without a type the words are looked for in the name, path and text.
+function labQuery(q){q=String(q||"").trim();const m=/^(path|tag|line|section):\s*(.*)$/i.exec(q),type=m?m[1].toLowerCase():"text",rest=m?m[2]:q;
+ const words=[];for(const x of rest.matchAll(/"([^"]+)"|(\S+)/g))words.push(Ui(x[1]||x[2]));
+ if(!words.length)return()=>false;
+ const body=nd=>{const o=nd.get();return nd.pdf?(o?.pages||[]):[o?.text||""]};
+ const lines=nd=>{const o=nd.get(),src=nd.pdf?o?.pages:o?.text;if(nd._ls&&nd._ls[0]===src)return nd._ls[1];const arr=nd.pdf?(src||[]).map(Ui):String(src||"").split("\n").map(Ui);nd._ls=[src,arr];return arr};
+ const heads=nd=>{if(nd.pdf)return[];const o=nd.get(),src=o?.text||"";if(nd._hs&&nd._hs[0]===src)return nd._hs[1];const out=[];let fence=false;for(const l of src.split("\n")){if(/^ {0,3}(```|~~~)/.test(l)){fence=!fence;continue}const h=!fence&&/^#{1,6}\s+(.+?)\s*#*$/.exec(l);if(h)out.push(Ui(h[1]))}nd._hs=[src,out];return out};
+ if(type=="path")return nd=>{const p=Ui(nd.path);return words.every(w=>p.includes(w))};
+ if(type=="tag"){const ws=words.map(w=>w.replace(/^#/,""));return nd=>ws.every(w=>(nd.tags||[]).some(t=>t==w||t.startsWith(w+"/")))}
+ if(type=="line")return nd=>lines(nd).some(l=>words.every(w=>l.includes(w)));
+ if(type=="section")return nd=>{const hs=heads(nd);return hs.some(h=>words.every(w=>h.includes(w)))};
+ return nd=>{const hay=Ui(nd.label+"\n"+nd.path+"\n"+body(nd).join("\n"));return words.every(w=>hay.includes(w))}}
+function labGraph(t,all,edgesIdx,open){
+ const n=t.getContext("2d"),scale=devicePixelRatio||1,P=labGraphPrefs;
+ let zoom=1,panX=0,panY=0,alpha=1,drag=null,hover=null,pan=null,offset=[0,0],pointer=null,raf=0,dirty=true,vis=[],vlinks=[];
+ all.forEach((nd,index)=>{const angle=index*2.399963229728653,rad=22*Math.sqrt(index+1);nd.x=Math.cos(angle)*rad;nd.y=Math.sin(angle)*rad;nd.vx=nd.vy=0;nd.deg=nd.out=nd.inn=0;nd._c=null});
+ const links=[];edgesIdx.forEach(([a,b])=>{const A=all[a],B=all[b];if(A&&B){A.deg++;B.deg++;A.out++;B.inn++;links.push([A,B])}});
+ const colors=()=>{const gs=(P.groups||[]).filter(g=>g.q&&g.q.trim()).map(g=>({f:labQuery(g.q),c:g.color}));for(const nd of all)nd._c=null;for(const nd of vis)for(const g of gs)if(g.f(nd)){nd._c=g.c;break}};
+ const compute=()=>{const sq=P.search&&P.search.trim()?labQuery(P.search):null;
+  vis=all.filter(nd=>{const orphan=nd.deg==0,end=nd.out==0&&nd.deg>0;if(!P.showOrphans&&orphan)return false;if(!P.showFiles&&nd.pdf)return false;if(!P.showEnds&&end)return false;return !sq||sq(nd)});
+  const set=new Set(vis);vlinks=links.filter(([a,b])=>set.has(a)&&set.has(b));if(hover&&!set.has(hover))hover=null;if(drag&&!set.has(drag))drag=null;colors();
+  count()};
+ const count=()=>{const c=document.getElementById("lab-gcount");if(c)c.textContent=vis.length+" of "+all.length+" nodes"};
+ const radius=nd=>(P.sizeByDegree!==false?5+Math.min(10,Math.sqrt(nd.deg)*2.1):6)*(P.nodeSize||1);
+ t._nodes=()=>vis.map(nd=>{const rect=t.getBoundingClientRect();return{label:nd.label,x:rect.left+rect.width/2+panX+nd.x*zoom,y:rect.top+rect.height/2+panY+nd.y*zoom}});
+ function draw(){const w=t.clientWidth,h=t.clientHeight;if(t.width!==Math.round(w*scale)||t.height!==Math.round(h*scale)){t.width=Math.round(w*scale);t.height=Math.round(h*scale)}
+  n.setTransform(scale,0,0,scale,0,0);n.clearRect(0,0,w,h);n.save();n.translate(w/2+panX,h/2+panY);n.scale(zoom,zoom);
+  const style=getComputedStyle(t),accent=style.getPropertyValue("--acc").trim()||"#4c6fd0",selected=drag||hover,th=P.linkThickness||1;
+  for(const [A,B] of vlinks){const ecol=labEdgeColor(A.path,B.path),hi=A===selected||B===selected,col=hi?(ecol||accent):(ecol||"#8885");n.strokeStyle=col;n.lineWidth=(ecol?2:1)*th/zoom;n.beginPath();n.moveTo(A.x,A.y);n.lineTo(B.x,B.y);n.stroke();
+   if(P.arrows){const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,rb=radius(B)+1/zoom,s=(7+2*th)/zoom,tx=B.x-ux*rb,ty=B.y-uy*rb;n.fillStyle=hi?(ecol||accent):(ecol||"#888");n.beginPath();n.moveTo(tx,ty);n.lineTo(tx-ux*s-uy*s*.45,ty-uy*s+ux*s*.45);n.lineTo(tx-ux*s+uy*s*.45,ty-uy*s-ux*s*.45);n.closePath();n.fill()}}
+  const op=Math.max(0,Math.min(1,(zoom-(P.textFade||0)*2.5)/.5+1));n.font="11px system-ui";n.textAlign="center";
+  for(const nd of vis){const rr=radius(nd);n.fillStyle=nd._c||(nd.pdf?"#999":accent);n.beginPath();n.arc(nd.x,nd.y,rr,0,Math.PI*2);n.fill();if(nd===selected){n.strokeStyle=accent;n.lineWidth=2/zoom;n.stroke()}
+   const a=nd===selected?1:op;if(a>0){n.globalAlpha=a;n.fillStyle=style.color;n.fillText(nd.label,nd.x,nd.y+rr+13);n.globalAlpha=1}}
+  n.restore()}
+ function frame(){const target=drag?.14:0;
+  if(drag&&drag.tx!=null){drag.x+=(drag.tx-drag.x)*.45;drag.y+=(drag.ty-drag.y)*.45;if(Math.abs(drag.tx-drag.x)<.05&&Math.abs(drag.ty-drag.y)<.05){drag.x=drag.tx;drag.y=drag.ty}dirty=true}
+  if(alpha>0||target>0){const R=(P.repelForce??10)*78,K=.035*(P.linkForce??1),L=P.linkDistance||100,C=.006*(P.centerForce??.5);
+   for(let a=0;a<vis.length;a++)for(let b=a+1;b<vis.length;b++){const A=vis[a],B=vis[b],dx=B.x-A.x,dy=B.y-A.y,d2=Math.max(dx*dx+dy*dy,900);if(d2>250000)continue;const f=R*alpha/d2;A.vx-=dx*f;A.vy-=dy*f;B.vx+=dx*f;B.vy+=dy*f}
+   for(const [A,B] of vlinks){const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,f=(d-L)/d*K*alpha;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f}
+   for(const nd of vis){if(nd===drag){nd.vx=nd.vy=0;continue}nd.vx=(nd.vx-nd.x*C*alpha)*.82;nd.vy=(nd.vy-nd.y*C*alpha)*.82;const sp=Math.hypot(nd.vx,nd.vy);if(sp>10){nd.vx*=10/sp;nd.vy*=10/sp}nd.x+=nd.vx;nd.y+=nd.vy}
+   alpha+=(target-alpha)*.04;if(!drag&&alpha<.006){alpha=0;for(const nd of vis)nd.vx=nd.vy=0}dirty=true}
+  if(dirty){draw();dirty=false}if(alpha>0||dirty||drag||pan)raf=requestAnimationFrame(frame);else raf=0}
+ const point=ev=>{const rect=t.getBoundingClientRect();return[(ev.clientX-rect.left-t.clientWidth/2-panX)/zoom,(ev.clientY-rect.top-t.clientHeight/2-panY)/zoom]};
+ const hit=ev=>{const [x,y]=point(ev);let best=null,dist=16/zoom;for(const nd of vis){const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(dist,radius(nd)+5/zoom)){best=nd;dist=d}}return best};
+ const go=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+ const wake=()=>{alpha=Math.max(alpha,drag?.12:.24);go()};
+ t._labApply=kind=>{if(kind=="count")count();if(kind=="filter")compute();else if(kind=="color")colors();if(kind=="filter"||kind=="force")wake();dirty=true;go()};
+ t.onpointerdown=ev=>{t.setPointerCapture(ev.pointerId);pointer=[ev.clientX,ev.clientY,false];drag=hit(ev);if(drag){const [x,y]=point(ev);offset=[drag.x-x,drag.y-y];drag.tx=drag.x;drag.ty=drag.y}else pan=[ev.clientX-panX,ev.clientY-panY];t.style.cursor="grabbing";dirty=true;wake()};
+ t.onpointermove=ev=>{if(pointer&&Math.hypot(ev.clientX-pointer[0],ev.clientY-pointer[1])>4)pointer[2]=true;if(drag){const [x,y]=point(ev);drag.tx=x+offset[0];drag.ty=y+offset[1];dirty=true;go()}else if(pan){panX=ev.clientX-pan[0];panY=ev.clientY-pan[1];dirty=true;go()}else{const next=hit(ev);if(next!==hover){hover=next;t.style.cursor=hover?"pointer":"grab";dirty=true;go()}}};
+ const finish=ev=>{if(drag&&drag.tx!=null){drag.x=drag.tx;drag.y=drag.ty}if(drag&&!pointer?.[2]&&ev.type==="pointerup"){const path=drag.path;drag=null;pointer=null;open(path);return}drag=pan=pointer=null;t.style.cursor="grab";dirty=true;go()};
+ t.onpointerup=t.onpointercancel=finish;t.onwheel=ev=>{ev.preventDefault();zoom=Math.min(4,Math.max(.2,zoom*(ev.deltaY<0?1.1:.9)));dirty=true;go()};
+ compute();draw();wake();return()=>{cancelAnimationFrame(raf);t.onpointerdown=t.onpointermove=t.onpointerup=t.onpointercancel=t.onwheel=null;t._labApply=null}}
+// ---------- the graph options panel ----------
+function labGraphPanelInit(){const box=at("#graph-controls");if(box.dataset.lab)return;box.dataset.lab="1";box.replaceChildren();
+ const P=labGraphPrefs,apply=k=>{labSaveGraphPrefs();at("#graph")._labApply?.(k)};
+ const top=lr("div","lab-gtop"),btn=lr("button","lab-gopt");btn.type="button";btn.innerHTML=labIcon("sliders")+"<span>Graph options</span>";btn.setAttribute("aria-expanded","false");
+ const cnt=lr("span",null,"");cnt.id="lab-gcount";const panel=lr("div","lab-gpanel");panel.id="lab-gpanel";panel.hidden=true;
+ top.append(btn,cnt);box.append(top,panel);setTimeout(()=>at("#graph")._labApply?.("count"));
+ btn.onclick=()=>{panel.hidden=!panel.hidden;btn.setAttribute("aria-expanded",String(!panel.hidden))};
+ const sec=(title,open)=>{const d=lr("details","lab-gsec");d.open=open;d.append(lr("summary",null,title));panel.append(d);return d};
+ const toggle=(parent,label,key,kind)=>{const l=lr("label","lab-grow"),i=document.createElement("input");i.type="checkbox";i.checked=P[key]!==false&&!!P[key];i.onchange=()=>{P[key]=i.checked;apply(kind)};l.append(lr("span",null,label),i);parent.append(l);return i};
+ const slider=(parent,label,key,min,max,step,kind)=>{const l=lr("label","lab-grow"),i=document.createElement("input");i.type="range";i.min=min;i.max=max;i.step=step;i.value=P[key];i.oninput=()=>{P[key]=+i.value;apply(kind)};l.append(lr("span",null,label),i);parent.append(l);return i};
+ // filters
+ const f=sec("Filters",true),s=document.createElement("input");s.type="text";s.className="lab-gsearch";s.placeholder="Search, or path: tag: line: section:";s.value=P.search||"";s.setAttribute("aria-label","Filter nodes");s.spellcheck=false;
+ let tm=0;s.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{P.search=s.value;apply("filter")},150)};f.append(s);
+ toggle(f,"Orphans (no links)","showOrphans","filter");toggle(f,"PDF files","showFiles","filter");toggle(f,"End notes (no outgoing link)","showEnds","filter");
+ // groups
+ const g=sec("Groups",true),list=lr("div","lab-glist"),palette=["#d0574c","#c28a28","#4f9d69","#398da8","#9b70c9","#d05a86","#71834b"];
+ const drawGroups=()=>{list.replaceChildren();P.groups.forEach((gr,ix)=>{const row=lr("div","lab-ggroup"),q=document.createElement("input"),c=document.createElement("input"),x=lr("button","lab-gdel","\u2715");q.type="text";q.value=gr.q;q.placeholder="path: tag: line: section:";q.spellcheck=false;q.setAttribute("aria-label","Group query");c.type="color";c.value=gr.color;c.title="Group colour";x.type="button";x.title="Remove this group";
+  q.oninput=()=>{gr.q=q.value;apply("color")};c.oninput=()=>{gr.color=c.value;apply("color")};x.onclick=()=>{P.groups.splice(ix,1);drawGroups();apply("color")};row.append(q,c,x);list.append(row)});
+  if(!P.groups.length)list.append(lr("p","lab-ghint","No group yet. The first matching group sets a node's colour."))};
+ const add=lr("button","lab-gadd","New group");add.type="button";add.onclick=()=>{P.groups.push({q:"",color:palette[P.groups.length%palette.length]});drawGroups();apply("color");list.querySelector(".lab-ggroup:last-child input")?.focus()};
+ g.append(list,add);drawGroups();
+ // display
+ const d=sec("Display",false);toggle(d,"Size nodes by connections","sizeByDegree","draw");slider(d,"Node size","nodeSize",.4,3,.05,"draw");slider(d,"Link thickness","linkThickness",.3,4,.1,"draw");slider(d,"Text fade threshold","textFade",0,1,.01,"draw");toggle(d,"Arrows","arrows","draw");
+ // forces
+ const fo=sec("Forces",false);slider(fo,"Center force","centerForce",0,1,.01,"force");slider(fo,"Repel force","repelForce",0,20,.5,"force");slider(fo,"Link force","linkForce",0,1,.01,"force");slider(fo,"Link distance","linkDistance",30,300,5,"force");
+ const rs=lr("button","lab-gadd","Reset display and forces");rs.type="button";rs.onclick=()=>{for(const k of["sizeByDegree","nodeSize","linkThickness","textFade","arrows","centerForce","repelForce","linkForce","linkDistance"])P[k]=k=="sizeByDegree"?true:LAB_GRAPH_DEFAULTS[k];labSaveGraphPrefs();box.dataset.lab="";const open=!panel.hidden;labGraphPanelInit();if(open){at("#lab-gpanel").hidden=false;at(".lab-gopt").setAttribute("aria-expanded","true")}at("#graph")._labApply?.("force")};panel.append(rs)}
 })();

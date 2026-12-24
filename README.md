@@ -2,7 +2,7 @@
 
 A personal note-taking and literature app for researchers. It is a single self-contained `labrador.html` file: open it with a double-click in Edge or Chrome. No install, no server, no plugins. It reads and writes an ordinary folder of `.md` and `.pdf` files that you choose, through the browser's File System Access API.
 
-Current version: **0.11.2**
+Current version: **0.12.0**
 
 ## Features
 
@@ -13,6 +13,23 @@ Current version: **0.11.2**
 - PDF viewer: highlights and notes saved inside the PDF (original backed up in `.pdf-originals`), text search, page jump
 - Literature manager: one folder per resource under `Literature/<citekey>/` (PDF, note, `ref.bib`), generated `Literature/references.bib` for your own LaTeX file, status, relevance, topics, typed connections shown in the graph, synthesis notes
 - View settings: theme, accent color, font and size
+
+## What is new in 0.12.0
+
+**Left rail and menus**
+- Alt + L opens the Literature page (Ctrl + L belongs to the browser's address bar, so it was not used).
+- The Shortcuts button is now an entry in the Tools pop-up ("Keyboard shortcuts").
+- Settings is a rail button, always the lowest one. The Settings window now holds "Change folder". The left sidebar no longer has a bottom button area.
+
+**Find in a PDF**
+- A "Find in file" box sits in the PDF toolbar. Ctrl/Cmd + F focuses it while a PDF is open. It counts matches over the whole document ("3 / 12"), highlights them (the current one in orange) and moves with Enter / Shift + Enter or the arrow buttons. Esc clears it. The PDF file itself is never changed.
+
+**Graph options** (the "Graph options" button above the graph, saved between sessions)
+- Filters: a search box (plain words look in name, path and text; or use the query types below), and switches for Orphans (no links), PDF files, and End notes (notes with no outgoing link but at least one incoming link).
+- Groups: each group is a query and a colour. The first matching group colours the node. Query types: `path:` (words in the file's path or folder), `tag:` (tag, nested tags included, `#` optional), `line:` (all words on the same line; for PDFs one page counts as a line), `section:` (words in a heading). Several words must all match; use quotes for a phrase. Groups can be added and removed. The old per-tag colours were converted into `tag:` groups the first time you open this version.
+- Display: size nodes by connections, node size, link thickness, text fade threshold (labels appear only when zoomed in enough) and arrows (direction of the link).
+- Forces: center force, repel force, link force, link distance. "Reset display and forces" restores defaults and keeps filters and groups.
+- No security change. Probe and all tests pass.
 
 ## What is new in 0.11.2
 
@@ -119,4 +136,5 @@ Build: `python3 build.py` writes `dist/labrador.html`. The script hash in the Co
 | 0.11.0 | Icon rail with Literature, Graph and Tools; Tools pop-up; bullets for lists; PDF outline; `$` auto-close, equation source style and live preview, `Macros.md` for `\newcommand` |
 | 0.11.1 | Grey bullets, white cursor in dark theme, collapsible PDF outline with Collapse all, wider icon rail, smooth graph dragging, logo colour #4c6fd0 |
 | 0.11.2 | Clickable web addresses in notes (click, Ctrl+click, middle-click) opening a new tab, via a trusted-event-only opener in the guard |
+| 0.12.0 | Alt+L Literature, Settings rail button with Change folder, Shortcuts in Tools, PDF find bar, graph panel with filters, groups (path/tag/line/section), display and force options |
 | 0.10.0 | Adjustable panes, folder drag and drop, PDF page jump, browser-style tabs, literature page restyle, Split-screen view in a second window, source tree |

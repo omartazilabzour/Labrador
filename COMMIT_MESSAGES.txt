@@ -1,0 +1,80 @@
+Seven commits, in this order.
+
+=== Commit 1 ===
+fix(security): v0.10.1 block navigation, pop-ups and WebRTC; add automated outside-contact probe
+
+- guard.js runs before all other code: removes WebRTC, locks window.open to this same file (#labrador-open= only), cancels navigation to anything other than a reload, a #hash of this file or a blob: download, and cancels link clicks made by scripts
+- A toast tells the user when something is blocked
+- Added x-dns-prefetch-control off to the page head
+- tests/probe.py: 19 outside-contact attempts run on http and file://, must pass before every delivery; 0.10.0 fails it, 0.10.1 passes
+- Fixes the finding that the CSP alone did not stop page navigation and window.open
+- Known limit: a web page cannot fully guarantee isolation; company policy or an offline-only browser profile remains the strongest guarantee
+
+=== Commit 2 ===
+feat: v0.10.2 adjustable heights for stacked split panes
+
+- Each column of stacked panes has its own horizontal divider: drag, double-click to reset, arrow keys when focused
+- Heights are remembered; columns are independent (pane columns are now wrapped in .lab-col elements)
+- tests/rows.py covers the four-pane layout; tests/run_all.py builds and runs every test
+
+=== Commit 3 ===
+fix(security): v0.10.3 allow real user clicks on web links
+
+- guard.js: a trusted click (or middle click) on an http, https or mailto link opens it in a new tab with noopener and noreferrer; Labrador is not replaced and gets no reference to the new tab
+- Script-made clicks and other schemes are still cancelled, with a toast
+- tests/probe.py: adds a check that a real click on a link opens it, without opener, leaving Labrador in place
+
+=== Commit 4 ===
+feat: v0.11.0 icon rail, Tools pop-up, bullets, PDF outline, LaTeX helpers
+
+- Left icon rail (fixed, 46 px) with icon-only Literature, Graph and Tools buttons and hover labels; Literature and Graph leave the sidebar; active view highlighted
+- Tools pop-up: Insert table (Alt+T), Insert palette, LaTeX macros; the old top-bar buttons are hidden
+- Lists starting with -, * or + show bullets (decoration, text unchanged); task lines and horizontal rules excluded
+- PDF viewer: right sidebar Outline from the PDF bookmarks, click to jump
+- LaTeX: "$" auto-closes (step over, $$ $$ expansion, backspace pair delete, wrap selection); math source shown in monospace with a rendered live preview under the line
+- LaTeX macros from Macros.md (newcommand, renewcommand, providecommand, DeclareMathOperator, def), applied to inline and display math, reloaded on every note open; editor math widget patched to pass the macros to KaTeX
+- Literature page: new split-screen icon; original icons drawn for the rail and Tools
+- tests/v011.py added to run_all.py (34 checks)
+
+=== Commit 5 ===
+feat: v0.11.1 minor adjustments (grey bullets, white dark cursor, collapsible PDF outline, wider rail, smooth graph drag, new logo colour)
+
+- Bullets rendered in dark grey (derived from the text colour) instead of the accent colour
+- Dark theme: white text cursor
+- PDF outline: per-section fold arrows, Collapse all / Expand all button, fold state kept per PDF
+- Icon rail widened from 46 to 56 px, larger buttons and icons
+- Graph: the dragged node eases toward the pointer, simulation is cooled while dragging (no full reheat on grab), velocity is capped
+- Logo colour changed to #4c6fd0 (favicon and sample palette)
+- tests/v0111.py added (23 checks); full suite and outside-contact probe pass
+- No security-relevant change
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RYnY84YcEZ87yNjv2m8kZR
+
+=== Commit 6 ===
+fix(security-compatible): v0.11.2 clickable web addresses in the editor
+
+- URLs in notes ([text](url), <url>, bare url) open in a new tab on click, Ctrl/Cmd+click or middle-click; hand cursor over links
+- guard.js: new locked window.labOpenLink(url, event); opens only for a real user event (isTrusted) and http/https/mailto, with noopener,noreferrer; anything else is cancelled and toasted
+- window.open, navigation cancelling and WebRTC removal unchanged
+- tests/v0112.py (20 checks): real clicks open, forged events and fake trusted objects do not; full suite and outside-contact probe pass
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RYnY84YcEZ87yNjv2m8kZR
+
+=== Commit 7 ===
+feat: v0.12.0 graph options, PDF find, rail Settings, Alt+L
+
+- Alt+L opens the Literature page
+- Shortcuts moved into the Tools pop-up; Settings is the lowest rail button; Change folder moved into the Settings window; left bottom nav removed
+- PDF viewer: find bar with whole-document match count, CSS-highlight of matches, next/previous, Ctrl/Cmd+F
+- Graph: new renderer (labGraph) with an options panel
+  - filters: search query, orphans, PDF files, end notes
+  - groups: path:, tag:, line:, section: queries with colours; tag colours migrated to tag: groups
+  - display: node size, link thickness, text fade, arrows, size by connections
+  - forces: center, repel, link force, link distance; reset button
+- tests/v0120.py (50 checks); full suite and outside-contact probe pass
+- No security-relevant change
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RYnY84YcEZ87yNjv2m8kZR
