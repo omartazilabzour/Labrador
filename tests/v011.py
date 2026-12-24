@@ -15,9 +15,9 @@ with sync_playwright() as p:
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:(errs.append('DIALOG:'+d.message),d.accept()))
     pg.goto(URL);pg.evaluate(SEED_JS,{'Math.md':NOTE,'Macros.md':MAC,'doc.pdf':outline_pdf()});pg.reload();pg.wait_for_timeout(300);pg.click('#open2');pg.wait_for_timeout(1200)
     # ---- rail
-    ok('rail has 4 buttons (Literature, Graph, Tools, Settings)',pg.locator('#lab-rail .rail-btn').count()==4)
+    ok('rail has 5 buttons (Literature, Graph, Tasks, Tools, Settings)',pg.locator('#lab-rail .rail-btn').count()==5)
     ok('literature and graph left the old sidebar',pg.locator('#bottomnav #litbtn,#bottomnav #graphbtn').count()==0)
-    ok('rail buttons are icons only',all(pg.evaluate("e=>e.textContent.trim()",pg.locator('#lab-rail .rail-btn').nth(i).element_handle())=='' for i in range(3)))
+    ok('rail buttons are icons only',all(pg.evaluate("e=>e.textContent.trim()",pg.locator(sel).element_handle())=='' for sel in ['#litbtn','#graphbtn','#toolsbtn']))
     ok('rail is left of the sidebar',pg.evaluate("document.querySelector('#lab-rail').getBoundingClientRect().right<=document.querySelector('aside.left').getBoundingClientRect().left+1"))
     pg.hover('#litbtn');pg.wait_for_timeout(250)
     ok('tooltip shows on hover',float(pg.evaluate("getComputedStyle(document.querySelector('#litbtn'),'::after').opacity"))>.9 and pg.evaluate("getComputedStyle(document.querySelector('#litbtn'),'::after').content")=='"Literature"')

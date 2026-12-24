@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('labrador-graph-preferences',JSON.stringify({sizeByDegree:true,tagColors:{ml:'#00aa00'}}))")
     pg.reload();pg.wait_for_timeout(300);pg.click('#open2');pg.wait_for_timeout(1200)
     # ---- rail, settings, shortcuts, Alt+L
-    ids=pg.evaluate("[...document.querySelectorAll('#lab-rail .rail-btn')].map(b=>b.id)");ok('rail order',ids==['litbtn','graphbtn','toolsbtn','settingsbtn'],ids)
+    ids=pg.evaluate("[...document.querySelectorAll('#lab-rail .rail-btn')].map(b=>b.id)");ok('rail order',ids==['litbtn','graphbtn','tasksbtn','toolsbtn','settingsbtn'],ids)
     r=pg.evaluate("(()=>{const s=document.querySelector('#settingsbtn').getBoundingClientRect(),t=document.querySelector('#toolsbtn').getBoundingClientRect();return[s.bottom,innerHeight,t.bottom,s.top]})()")
     ok('Settings sits at the bottom of the rail',r[0]>r[1]-80 and r[2]<r[3]-100,r)
     ok('left sidebar no longer has Settings / Change folder / Shortcuts',pg.locator('aside.left #settingsbtn,aside.left #open,aside.left #lab-shortcuts,#lab-shortcuts').count()==0)

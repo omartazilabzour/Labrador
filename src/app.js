@@ -1,5 +1,5 @@
 // Labrador v0.6.0 navigation, tabs, nested Markdown lists, shortcuts and session restore.
-const LAB_VERSION="0.12.0", LAB_TABS_KEY="labrador-open-tabs", LAB_LAST_KEY="labrador-last-note";
+const LAB_VERSION="0.13.1", LAB_TABS_KEY="labrador-open-tabs", LAB_LAST_KEY="labrador-last-note";
 let labTabs=[],labHistory=[],labHistoryIndex=-1,labSuppressHistory=false,labForceGraph=false,labRestoredTabs=false;
 const labSafe=(fn)=>{try{return fn()}catch{return null}};
 // The guard (guard.js) cancels anything that would leave this file; tell the user when it does.
@@ -56,7 +56,7 @@ at("#editor").addEventListener("keydown",e=>{
 },true);
 // Keyboard shortcut reference: update this list whenever a shortcut is added or changed.
 const labShortcuts=[
- ["Open note switcher","Ctrl/⌘ + O"],["Create a new note","Alt + N"],["Open the Literature page","Alt + L"],["Find in the open PDF","Ctrl/⌘ + F"],["Save current note","Ctrl/⌘ + S"],
+ ["Open note switcher","Ctrl/⌘ + O"],["Create a new note","Alt + N"],["Open the Literature page","Alt + L"],["Add a task (opens Tasks)","Alt + A"],["Find in the open PDF","Ctrl/⌘ + F"],["Save current note","Ctrl/⌘ + S"],
  ["Focus note search","Ctrl/⌘ + Shift + F"],["Insert a Markdown table","Alt + T"],
  ["Previous viewed note","Alt + ←"],["Next viewed note","Alt + →"],["Indent bullet / nested bullet","Tab"],["Outdent bullet","Shift + Tab"]
 ];
@@ -625,6 +625,7 @@ const LAB_ICON={
  palette:'<path d="M10 2.5a7.5 7.5 0 1 0 0 15c1 0 1.7-.8 1.7-1.6 0-.5-.3-.9-.5-1.3-.3-.5-.1-1.1.6-1.1h1.7a3.5 3.5 0 0 0 3.5-3.5C17 5.6 14 2.5 10 2.5z"/><circle cx="6.3" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="8.4" cy="6" r=".9" fill="currentColor" stroke="none"/><circle cx="12.4" cy="6" r=".9" fill="currentColor" stroke="none"/>',
  sigma:'<path d="M15.2 4.5H5.5l4.6 5.5-4.6 5.5h9.7"/>',
  split:'<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/>',
+ tasks:'<rect x="3" y="3" width="4.5" height="4.5" rx="1"/><path d="m4.2 5.3.9.9 1.7-1.9M10 5.3h7M10 10.2h7M10 15h7"/><rect x="3" y="8" width="4.5" height="4.5" rx="1"/><rect x="3" y="13" width="4.5" height="4.5" rx="1"/>',
  keys:'<rect x="2" y="5" width="16" height="10" rx="2"/><path d="M5 8.3h1M8.5 8.3h1M12 8.3h1M15 8.3h.01M5 11.8h10"/>',
  gear:'<circle cx="10" cy="10" r="2.6"/><path d="M10 2.4v2M10 15.6v2M2.4 10h2M15.6 10h2M4.6 4.6l1.4 1.4M14 14l1.4 1.4M15.4 4.6 14 6M6 14l-1.4 1.4"/>',
  sliders:'<path d="M3 5.5h8M15 5.5h2M3 10h2M9 10h8M3 14.5h9M16 14.5h1"/><circle cx="13" cy="5.5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="14" cy="14.5" r="1.6"/>',
@@ -908,4 +909,205 @@ function labGraphPanelInit(){const box=at("#graph-controls");if(box.dataset.lab)
  // forces
  const fo=sec("Forces",false);slider(fo,"Center force","centerForce",0,1,.01,"force");slider(fo,"Repel force","repelForce",0,20,.5,"force");slider(fo,"Link force","linkForce",0,1,.01,"force");slider(fo,"Link distance","linkDistance",30,300,5,"force");
  const rs=lr("button","lab-gadd","Reset display and forces");rs.type="button";rs.onclick=()=>{for(const k of["sizeByDegree","nodeSize","linkThickness","textFade","arrows","centerForce","repelForce","linkForce","linkDistance"])P[k]=k=="sizeByDegree"?true:LAB_GRAPH_DEFAULTS[k];labSaveGraphPrefs();box.dataset.lab="";const open=!panel.hidden;labGraphPanelInit();if(open){at("#lab-gpanel").hidden=false;at(".lab-gopt").setAttribute("aria-expanded","true")}at("#graph")._labApply?.("force")};panel.append(rs)}
+
+// ---------- 0.13.0: Tasks ----------
+// Tasks live in plain Markdown files: Tasks/Inbox.md, Tasks/Tasks.md, Tasks/Projects/<name>.md, Tasks/Archive/<yyyy-mm>.md.
+// A task is a line "- [ ] title due:2026-12-27 plan:2026-12-26 snooze:2026-12-30 priority:high status:someday added:.. touched:.. done:..".
+const TK_INBOX="Tasks/Inbox.md",TK_MAIN="Tasks/Tasks.md",TK_PROJ="Tasks/Projects",TK_ARCH="Tasks/Archive";
+const TK_CAP=5,TK_URGENT=2,TK_STALE=14,TK_INBOX_FLAG=2,TK_ARCHIVE_AFTER=7;
+const tkPad=n=>String(n).padStart(2,"0"),tkIso=d=>d.getFullYear()+"-"+tkPad(d.getMonth()+1)+"-"+tkPad(d.getDate());
+const tkToday=()=>tkIso(new Date()),tkDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const tkAdd=(iso,n)=>{const d=tkDate(iso)||new Date();d.setDate(d.getDate()+n);return tkIso(d)},tkDiff=(a,b)=>Math.round((tkDate(a)-tkDate(b))/864e5);
+const TK_LINE=/^(\s*)- \[( |x|X)\] ?(.*?)(\r?)$/;
+function tkParseLine(line){const m=TK_LINE.exec(line);if(!m)return null;let rest=m[3];const t={indent:m[1],x:m[2]!=" ",eol:m[4],imp:false,someday:false};
+ rest=rest.replace(/(^|\s)(due|plan|snooze|added|touched|done|dropped):(\d{4}-\d{2}-\d{2})(?=\s|$)/g,(a,sp,k,v)=>{t[k+"On"]=v;return " "});
+ rest=rest.replace(/(^|\s)priority:(high|urgent)(?=\s|$)/gi,()=>{t.imp=true;return " "}).replace(/(^|\s)status:someday(?=\s|$)/gi,()=>{t.someday=true;return " "});
+ t.title=rest.replace(/\s+/g," ").trim();return t}
+function tkBuild(t){const p=[t.title];if(t.dueOn)p.push("due:"+t.dueOn);if(t.planOn)p.push("plan:"+t.planOn);if(t.snoozeOn)p.push("snooze:"+t.snoozeOn);if(t.imp)p.push("priority:high");if(t.someday)p.push("status:someday");
+ if(t.addedOn)p.push("added:"+t.addedOn);if(t.touchedOn)p.push("touched:"+t.touchedOn);if(t.doneOn)p.push("done:"+t.doneOn);if(t.droppedOn)p.push("dropped:"+t.droppedOn);
+ return (t.indent||"")+"- ["+(t.x?"x":" ")+"] "+p.join(" ")+(t.eol||"")}
+function tkIndex(){const tasks=[],projects=[];
+ for(const [p,e] of Ot){if(e.kind!="md"||!p.startsWith("Tasks/")||p.startsWith(TK_ARCH+"/"))continue;
+  const kind=p==TK_INBOX?"inbox":p.startsWith(TK_PROJ+"/")?"project":p==TK_MAIN?"main":null;if(!kind)continue;
+  const proj=kind=="project"?{path:p,name:ts(p),tasks:[],context:[]}:null;
+  (e.text||"").split("\n").forEach((ln,i)=>{const t=tkParseLine(ln);if(t){Object.assign(t,{path:p,line:i,raw:ln,kind,project:proj?proj.name:""});tasks.push(t);proj?.tasks.push(t)}
+   else if(proj&&!(i==0&&/^#\s/.test(ln))&&!/^##\s+Tasks\s*$/i.test(ln))proj.context.push(ln.replace(/\r$/,""))});
+  if(proj)projects.push(proj)}
+ return{tasks,projects}}
+const tkHidden=(t,today)=>t.someday||(t.snoozeOn&&t.snoozeOn>today);
+const tkEff=t=>[t.dueOn,t.planOn].filter(Boolean).sort()[0]||null;
+const tkUrgent=(t,today)=>!!t.dueOn&&tkDiff(t.dueOn,today)<=TK_URGENT;
+const tkAge=(t,today)=>{const d=t.touchedOn||t.addedOn;if(d)return tkDiff(today,d);const e=Ot.get(t.path);return e?.mtime?Math.max(0,Math.round((Date.now()-e.mtime)/864e5)):0};
+// ----- writing (serialised, always re-checks the line before changing it) -----
+let tkChain=Promise.resolve();
+const tkFail=err=>{alert("Could not update the tasks: "+err.message);return false};
+async function tkWrite(p,text){const h=await Kh(p,text);const e=Ot.get(p)||{kind:"md"};e.handle=h;e.text=text;e.kind="md";e.mtime=(await h.getFile()).lastModified;Ot.set(p,e);
+ p.split("/").slice(0,-1).reduce((s,a)=>{const o=s?s+"/"+a:a;GI.add(o);return o},"")}
+async function tkRead(p){const e=Ot.get(p);if(!e)return null;try{return await(await e.handle.getFile()).text()}catch{return null}}
+function tkEdit(task,fn){return tkChain=tkChain.then(async()=>{const text=await tkRead(task.path);if(text==null)return false;const lines=text.split("\n");
+  if(lines[task.line]!==task.raw){ec("The task file changed. Refreshed.");await Xs();return false}
+  const t={...task};fn(t);lines[task.line]=tkBuild(t);await tkWrite(task.path,lines.join("\n"));return true}).catch(tkFail)}
+function tkRemove(path,tasks){return tkChain=tkChain.then(async()=>{const text=await tkRead(path);if(text==null)return false;const lines=text.split("\n");let ok=true;
+  for(const t of [...tasks].sort((a,b)=>b.line-a.line)){if(lines[t.line]===t.raw)lines.splice(t.line,1);else ok=false}
+  await tkWrite(path,lines.join("\n"));if(!ok)ec("Some tasks had changed and were left alone.");return ok}).catch(tkFail)}
+function tkAppend(path,line,head){return tkChain=tkChain.then(async()=>{let text=await tkRead(path);if(text==null||!text.trim())text=head+"\n\n";
+  const lines=text.replace(/\n+$/,"").split("\n");let last=-1;lines.forEach((l,i)=>{if(TK_LINE.test(l))last=i});
+  if(last>=0)lines.splice(last+1,0,line);else{const h=lines.findIndex(l=>/^##\s+Tasks\s*$/i.test(l));if(h>=0)lines.splice(h+1,0,"",line);else lines.splice(Math.min(lines.length,1),0,"",line)}
+  await tkWrite(path,lines.join("\n")+"\n");return true}).catch(tkFail)}
+const tkArchPath=iso=>TK_ARCH+"/"+iso.slice(0,7)+".md";
+async function tkMoveTo(task,dest,fn){const t={...task};fn?.(t);t.indent="";const head=dest==TK_MAIN?"# Tasks":dest==TK_INBOX?"# Inbox":"# "+ts(dest);
+ if(await tkAppend(dest,tkBuild(t),head))await tkRemove(task.path,[task])}
+async function tkDrop(task){const today=tkToday(),t={...task,indent:"",droppedOn:today};await tkAppend(tkArchPath(today),tkBuild(t),"# Archive "+today.slice(0,7));await tkRemove(task.path,[task]);ec("Dropped. Kept in "+tkArchPath(today))}
+// ----- quick-add text: "call Jean fri !" -----
+function tkParseText(raw){const DAYS={mon:1,monday:1,lun:1,lundi:1,tue:2,tuesday:2,mar:2,mardi:2,wed:3,wednesday:3,mer:3,mercredi:3,thu:4,thursday:4,jeu:4,jeudi:4,fri:5,friday:5,ven:5,vendredi:5,sat:6,saturday:6,sam:6,samedi:6,sun:0,sunday:0,dim:0,dimanche:0};
+ const words=raw.trim().split(/\s+/).filter(Boolean),keep=[],today=tkToday();let due=null,imp=false;
+ for(const w of words){const lw=w.toLowerCase().replace(/[.,;]+$/,"");let m;
+  if(w=="!"){imp=true;continue}
+  if(/^(today|aujourd'hui|auj)$/.test(lw)){due=today;continue}
+  if(/^(tomorrow|tmrw|demain)$/.test(lw)){due=tkAdd(today,1);continue}
+  if(Object.hasOwn(DAYS,lw)){let d=(DAYS[lw]-new Date().getDay()+7)%7;if(d==0)d=7;due=tkAdd(today,d);continue}
+  if((m=/^\+?(\d{1,3})(d|j|w|sem)$/.exec(lw))){due=tkAdd(today,m[1]*(m[2]=="d"||m[2]=="j"?1:7));if(keep.length&&keep[keep.length-1].toLowerCase()=="in")keep.pop();continue}
+  if((m=/^(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?$/.exec(lw))){const dd=+m[1],mm=+m[2];if(dd>=1&&dd<=31&&mm>=1&&mm<=12){let y=m[3]?(m[3].length==2?2000+ +m[3]:+m[3]):new Date().getFullYear();let c=y+"-"+tkPad(mm)+"-"+tkPad(dd);if(!m[3]&&c<today)c=(y+1)+"-"+tkPad(mm)+"-"+tkPad(dd);if(tkDate(c)&&tkDate(c).getDate()==dd){due=c;continue}}}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(lw)&&tkDate(lw)){due=lw;continue}
+  keep.push(w)}
+ const title=keep.join(" ").trim();return title?{title,due,imp}:{title:raw.trim(),due:null,imp:false}}
+async function tkCapture(raw,projectPath){const p=tkParseText(raw);if(!p.title)return null;const today=tkToday(),t={indent:"",x:false,title:p.title,dueOn:p.due,imp:p.imp,addedOn:today,eol:""};
+ const dest=projectPath||((p.due||p.imp)?TK_MAIN:TK_INBOX);await tkAppend(dest,tkBuild(t),dest==TK_INBOX?"# Inbox":dest==TK_MAIN?"# Tasks":"# "+ts(dest));return dest}
+// ----- archive: finished tasks leave the lists after 7 days -----
+async function tkArchive(){const today=tkToday(),{tasks,projects}=tkIndex();let n=0;const byFile=new Map;
+ for(const t of tasks)if(t.kind!="project"&&t.x&&t.doneOn&&tkDiff(today,t.doneOn)>=TK_ARCHIVE_AFTER){(byFile.get(t.path)||byFile.set(t.path,[]).get(t.path)).push(t)}
+ for(const [p,ts_] of byFile){for(const t of ts_)await tkAppend(tkArchPath(t.doneOn),tkBuild({...t,indent:""}),"# Archive "+t.doneOn.slice(0,7));await tkRemove(p,ts_);n+=ts_.length}
+ let moved=0;for(const pr of projects){if(pr.tasks.length&&pr.tasks.every(t=>t.x&&t.doneOn&&tkDiff(today,t.doneOn)>=TK_ARCHIVE_AFTER)){try{await TR(pr.path,TK_ARCH+"/Projects/"+Ni(pr.path));Ot.delete(pr.path);moved++}catch(e){console.error(e)}}}
+ if(moved)await Xs();return n+moved}
+// ----- the page -----
+const tkPage=lr("div");tkPage.id="lab-tasks";tkPage.hidden=true;labMain.append(tkPage);
+let tkView="inbox",tkProj=null,tkOpenKey=null;const tkVIEWS=[["inbox","Inbox"],["today","Today"],["matrix","Matrix"],["projects","Projects"],["review","Review"]];
+tkPage.innerHTML='<div class="tk-top"><h2>Tasks</h2><div class="tk-add"><input id="tk-add" type="text" placeholder="Add a task: call Jean fri !   (! = important)" aria-label="Add a task" autocomplete="off" spellcheck="false"><span id="tk-hint"></span></div></div><div class="tk-tabs" id="tk-tabs" role="tablist"></div><div id="tk-body"></div>';
+const tkBody=at("#tk-body");
+function tkHide(){tkPage.hidden=true;document.body.classList.remove("lab-tasks-open")}
+async function tkShow(view){if(!ro||is.busy)return;await vA();if(On)return;labExitSplit();wx?.();wx=null;aV();litHide();
+ for(const n of ["welcome","editor","pdf","graph"])at("#"+n).hidden=true;at("#graph-controls").hidden=true;at("#note-heading").hidden=true;at("#annotbox").hidden=true;
+ at("#title").textContent="Tasks";at("#status").textContent="";SA();Ox();labRenderTabs();tkView=view||"inbox";tkProj=null;tkOpenKey=null;
+ tkPage.hidden=false;document.body.classList.add("lab-tasks-open");tkRender();
+ tkArchive().then(n=>{if(n){ec(n+" finished task"+(n>1?"s":"")+" archived");SA();tkRender()}}).catch(e=>console.error(e))}
+const tkBtn=(label,fn,cls)=>{const b=lr("button",cls||"tk-act",label);b.type="button";b.onclick=e=>{e.stopPropagation();fn(e)};return b};
+function tkPill(text,cls){return lr("span","tk-pill"+(cls?" "+cls:""),text)}
+function tkDueLabel(d,today){const n=tkDiff(d,today);if(n<0)return["Overdue "+(-n)+" d","o"];if(n==0)return["Today","td"];if(n==1)return["Tomorrow",""];
+ return[tkDate(d).toLocaleDateString("en-GB",n<7?{weekday:"short"}:{day:"numeric",month:"short"}),""]}
+function tkPickDate(label,cb){const i=document.createElement("input");i.type="date";i.className="tk-datepick";i.setAttribute("aria-label",label);i.min=tkToday();document.body.append(i);
+ i.onchange=()=>{const v=i.value;i.remove();if(/^\d{4}-\d{2}-\d{2}$/.test(v))cb(v)};i.onblur=()=>setTimeout(()=>i.remove(),300);
+ if(i.showPicker){try{i.showPicker()}catch{i.focus()}}else i.focus()}
+const tkKey=t=>t.path+"#"+t.line;
+async function tkAfter(p){await p;tkBadge();tkRender();SA()}
+function tkActions(t,ctx){const today=tkToday(),d=lr("div","tk-det"),touch=x=>{x.touchedOn=today};
+ const set=fn=>tkAfter(t.kind=="inbox"?tkMoveTo(t,TK_MAIN,x=>{touch(x);fn(x)}):tkEdit(t,x=>{touch(x);fn(x)}));
+ if(!t.x){
+  d.append(tkBtn("Do today",()=>set(x=>{x.planOn=today})),tkBtn("Do tomorrow",()=>set(x=>{x.planOn=tkAdd(today,1)})),tkBtn("Due on…",()=>tkPickDate("Due date",v=>set(x=>{x.dueOn=v}))));
+  d.append(tkBtn(t.imp?"Not important":"Important",()=>tkAfter(t.kind=="inbox"?tkEdit(t,x=>{x.imp=!x.imp}):tkEdit(t,x=>{x.imp=!x.imp;touch(x)}))));
+  if(t.kind=="inbox"){d.append(tkBtn("File without a date",()=>set(()=>{})));
+   const projs=tkIndex().projects;if(projs.length)d.append(tkBtn("Move to project…",e=>_me(e.currentTarget,projs.map(p=>[p.name,()=>tkAfter(tkMoveTo(t,p.path,touch))]))))}
+  d.append(tkBtn("Snooze…",()=>tkPickDate("Snooze until",v=>tkAfter(tkEdit(t,x=>{touch(x);x.snoozeOn=v})))));
+  if(t.kind!="project")d.append(tkBtn("Someday",()=>tkAfter(t.kind=="inbox"?tkMoveTo(t,TK_MAIN,x=>{touch(x);x.someday=true;x.planOn=null}):tkEdit(t,x=>{touch(x);x.someday=true;x.planOn=null}))));
+  d.append(tkBtn("Edit",()=>{const v=prompt("Edit the task:",t.title);if(v&&v.trim())tkAfter(tkEdit(t,x=>{x.title=v.trim().replace(/\s+/g," ")}))}))}
+ d.append(tkBtn("Open file",()=>{tkHide();vr(t.path)}),tkBtn(t.kind=="project"?"Remove":"Drop",()=>tkAfter(tkDrop(t))));return d}
+function tkRow(t,o){o=o||{};const today=tkToday(),r=lr("div","tk-row"+(t.imp?" imp":"")+(t.x?" done":""));r.tabIndex=0;r.dataset.key=tkKey(t);
+ const cb=lr("button","tk-cb"+(t.x?" on":""));cb.type="button";cb.setAttribute("role","checkbox");cb.setAttribute("aria-checked",String(t.x));cb.setAttribute("aria-label",(t.x?"Mark as not done: ":"Mark as done: ")+t.title);
+ cb.onclick=e=>{e.stopPropagation();tkAfter(tkEdit(t,x=>{x.x=!x.x;x.doneOn=x.x?today:null}))};
+ const mid=lr("div","tk-t"),title=lr("span","tk-title",t.title);mid.append(title);
+ const sub=[];if(t.project&&!o.noProject)sub.push(t.project);if(sub.length)mid.append(lr("small",null,sub.join(" · ")));
+ r.append(cb,mid);
+ if(t.project&&!o.noProject)r.append(tkPill(t.project,"p"));
+ if(!t.x){if(t.kind=="inbox"){const a=tkAge(t,today);r.append(tkPill(a==0?"Today":a==1?"1 day":a+" days",a>=TK_INBOX_FLAG?"td":""))}
+  else{const e=tkEff(t);if(e){const [l,c]=tkDueLabel(e,today);r.append(tkPill((t.dueOn?"":"Plan ")+l,c))}}
+  if(t.snoozeOn&&t.snoozeOn>today)r.append(tkPill("Until "+tkDate(t.snoozeOn).toLocaleDateString("en-GB",{day:"numeric",month:"short"})));}
+ else r.append(tkPill("Done"));
+ const open=()=>{tkOpenKey=tkOpenKey==tkKey(t)?null:tkKey(t);tkRender()};
+ r.onclick=e=>{if(!e.target.closest("button,input"))open()};r.onkeydown=e=>{if(e.target===r&&(e.key=="Enter"||e.key==" ")){e.preventDefault();open()}};
+ const wrap=lr("div","tk-item");wrap.append(r);if(tkOpenKey==tkKey(t)){r.classList.add("open");wrap.append(tkActions(t,o))}return wrap}
+function tkSection(title,sub){const s=lr("div","tk-sec");s.append(lr("h3",null,title));if(sub)s.append(lr("span","tk-subtle",sub));return s}
+function tkEmpty(text){return lr("p","tk-empty",text)}
+function tkCounts(){const today=tkToday(),{tasks}=tkIndex(),open=tasks.filter(t=>!t.x);
+ const live=open.filter(t=>t.kind!="inbox"&&!tkHidden(t,today)),od=live.filter(t=>t.dueOn&&t.dueOn<today||(!t.dueOn&&t.planOn&&t.planOn<today)),td=live.filter(t=>tkEff(t)&&tkEff(t)<=today);
+ const inbox=open.filter(t=>t.kind=="inbox"),aged=inbox.filter(t=>tkAge(t,today)>=TK_INBOX_FLAG);
+ const stale=open.filter(t=>t.kind=="main"&&!t.someday&&!t.dueOn&&!t.planOn&&!(t.snoozeOn&&t.snoozeOn>today)&&tkAge(t,today)>=TK_STALE);
+ return{overdue:od.length,today:td.length,inbox:inbox.length,aged:aged.length,stale:stale.length,tasks,live,open,staleList:stale}}
+function tkBadge(){const b=at("#tasksbtn")?.querySelector(".rail-badge");if(!b)return;let n=0;try{const c=tkCounts();n=c.today}catch{}b.textContent=n>99?"99+":String(n);b.hidden=!n}
+function tkRender(){if(tkPage.hidden)return;const today=tkToday(),c=tkCounts();
+ const tabs=at("#tk-tabs");tabs.replaceChildren();
+ for(const [k,l] of tkVIEWS){const b=lr("button","tk-tab",l);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(k==tkView));b.dataset.view=k;
+  const n=k=="inbox"?c.inbox:k=="today"?c.today:k=="review"?c.stale:k=="projects"?tkIndex().projects.length:0;
+  if(n){b.append(lr("span","tk-b"+((k=="inbox"&&c.aged)||(k=="review")?" w":""),String(n)))}
+  b.onclick=()=>{tkView=k;tkProj=null;tkOpenKey=null;tkRender()};tabs.append(b)}
+ const keepScroll=tkBody.scrollTop;tkBody.replaceChildren();
+ ({inbox:tkVInbox,today:tkVToday,matrix:tkVMatrix,projects:tkVProjects,review:tkVReview})[tkView](c,today);
+ tkBody.scrollTop=keepScroll}
+const tkSortEff=(a,b)=>(tkEff(a)||"9").localeCompare(tkEff(b)||"9")||(b.imp-a.imp);
+function tkDoneToday(c,today,except){const l=c.tasks.filter(t=>t.x&&t.doneOn==today);if(!l.length)return;const s=tkSection("Done today","kept until tomorrow");tkBody.append(s);for(const t of l)tkBody.append(tkRow(t))}
+function tkVInbox(c,today){const items=c.tasks.filter(t=>t.kind=="inbox"&&!t.x).sort((a,b)=>tkAge(b,today)-tkAge(a,today));
+ const s=tkSection("Inbox",items.length?items.length+" to sort"+(c.aged?", "+c.aged+" waiting more than "+TK_INBOX_FLAG+" days":""):null);tkBody.append(s);
+ if(!items.length)tkBody.append(tkEmpty("Nothing to sort. Type a task above to capture it."));for(const t of items)tkBody.append(tkRow(t));
+ const d=c.tasks.filter(t=>t.kind=="inbox"&&t.x&&t.doneOn==today);if(d.length){tkBody.append(tkSection("Done today"));for(const t of d)tkBody.append(tkRow(t))}}
+function tkVToday(c,today){const live=c.live,eff=t=>tkEff(t);
+ const bar=lr("div","tk-cap");const f=lr("i");f.style.width=Math.min(100,c.today/TK_CAP*100)+"%";if(c.today>TK_CAP)f.classList.add("over");bar.append(f);
+ const chips=lr("div","tk-chips");if(c.overdue)chips.append(lr("span","tk-chip d",c.overdue+" overdue"));chips.append(lr("span","tk-chip"+(c.today>TK_CAP?" w":""),"Today "+c.today+" of "+TK_CAP));
+ if(c.today>TK_CAP)chips.append(lr("span","tk-chip w","Too many for one day: move some to tomorrow"));if(c.aged)chips.append(lr("span","tk-chip w",c.aged+" in the inbox to sort"));if(c.stale)chips.append(lr("span","tk-chip w",c.stale+" stale"));
+ tkBody.append(chips,bar);
+ const od=live.filter(t=>(t.dueOn&&t.dueOn<today)||(!t.dueOn&&t.planOn&&t.planOn<today)).sort(tkSortEff),tdl=live.filter(t=>eff(t)&&eff(t)<=today&&!od.includes(t)).sort(tkSortEff);
+ if(od.length){tkBody.append(tkSection("Overdue"));for(const t of od)tkBody.append(tkRow(t))}
+ tkBody.append(tkSection("Today"));if(!tdl.length)tkBody.append(tkEmpty(od.length?"Nothing else due today.":"Nothing planned for today. Plan tasks from the Inbox or Matrix."));for(const t of tdl)tkBody.append(tkRow(t));
+ const up=live.filter(t=>eff(t)&&eff(t)>today&&tkDiff(eff(t),today)<=7).sort(tkSortEff);if(up.length){tkBody.append(tkSection("Coming up","next 7 days"));for(const t of up)tkBody.append(tkRow(t))}
+ tkDoneToday(c,today)}
+function tkVMatrix(c,today){const items=c.live.filter(t=>t.kind=="main"||t.dueOn||t.imp);const Q={do:[],plan:[],quick:[],later:[]};
+ for(const t of items){const u=tkUrgent(t,today);(t.imp?(u?Q.do:Q.plan):(u?Q.quick:Q.later)).push(t)}
+ const g=lr("div","tk-mx");g.id="tk-matrix";
+ for(const [k,title,sub] of [["do","Do now","Important and urgent"],["plan","Plan","Important, not urgent"],["quick","Quick or delegate","Urgent, not important"],["later","Later","Neither"]]){
+  const q=lr("div","tk-q");q.dataset.q=k;q.append(lr("h4",null,title),lr("p",null,sub));const l=Q[k].sort(tkSortEff);if(!l.length)q.append(lr("p","tk-empty","Empty"));
+  l.slice(0,8).forEach(t=>q.append(tkRow(t,{})));if(l.length>8)q.append(lr("p","tk-subtle","+ "+(l.length-8)+" more"));g.append(q)}
+ tkBody.append(g,lr("p","tk-subtle","Urgent means due within "+TK_URGENT+" days or overdue. Importance is the mark you set. Sub-tasks in a project appear here only if they have a date or are marked important."))}
+function tkVProjects(c,today){const {projects}=tkIndex();
+ if(tkProj&&projects.find(p=>p.path==tkProj))return tkVProject(projects.find(p=>p.path==tkProj),today);
+ const top=lr("div","tk-sec");top.append(lr("h3",null,"Projects"));const nb=tkBtn("New project",tkNewProject,"tk-primary");top.append(nb);tkBody.append(top);
+ if(!projects.length)tkBody.append(tkEmpty("No project yet. A project is a task with sub-tasks and a context note."));
+ for(const p of projects){const done=p.tasks.filter(t=>t.x).length,next=p.tasks.find(t=>!t.x),card=lr("button","tk-proj");card.type="button";card.dataset.path=p.path;
+  card.append(lr("b",null,p.name),lr("span","tk-pill",done+" of "+p.tasks.length));const bar=lr("div","tk-cap");const f=lr("i");f.style.width=(p.tasks.length?done/p.tasks.length*100:0)+"%";bar.append(f);
+  card.append(bar,lr("small",null,next?"Next: "+next.title:p.tasks.length?"All done":"No sub-task yet"));card.onclick=()=>{tkProj=p.path;tkOpenKey=null;tkRender()};tkBody.append(card)}}
+async function tkNewProject(){const n=prompt("Name of the new project:")?.trim();if(!n)return;if(LR(n)){alert("That name contains characters that are not allowed.");return}
+ const p=TK_PROJ+"/"+n+".md";if(!Ot.has(p))await tkWrite(p,"# "+n+"\n\n## Tasks\n\n## Context\n\n");tkProj=p;SA();tkBadge();tkRender()}
+function tkVProject(p,today){const back=tkBtn("All projects",()=>{tkProj=null;tkRender()},"tk-act");back.classList.add("tk-back");tkBody.append(back);
+ const g=lr("div","tk-split"),L=lr("div","tk-left"),R=lr("div","tk-right");g.append(L,R);tkBody.append(g);
+ const done=p.tasks.filter(t=>t.x).length,next=p.tasks.find(t=>!t.x);
+ const hd=lr("div","tk-phead");hd.append(lr("h3",null,p.name),tkPill(done+" of "+p.tasks.length+" done"));L.append(hd);
+ const bar=lr("div","tk-cap");const f=lr("i");f.style.width=(p.tasks.length?done/p.tasks.length*100:0)+"%";bar.append(f);L.append(bar);
+ if(next){L.append(lr("div","tk-subtle","Next action"));const w=lr("div","tk-next");w.append(lr("b",null,next.title));L.append(w)}
+ const add=document.createElement("input");add.type="text";add.className="tk-padd";add.placeholder="Add a sub-task (dates like fri or 3d work here too)";add.setAttribute("aria-label","Add a sub-task");add.autocomplete="off";
+ add.onkeydown=async e=>{if(e.key=="Enter"&&add.value.trim()){e.preventDefault();const v=add.value;add.value="";await tkCapture(v,p.path);tkBadge();tkRender()}};L.append(add);
+ for(const t of p.tasks){const w=tkRow(t,{noProject:true});const r=w.firstChild;r.style.paddingLeft=(12+Math.min(4,Math.floor((t.indent||"").replace(/\t/g,"  ").length/2))*18)+"px";L.append(w)}
+ R.append(lr("h3",null,"Context"));const box=lr("div","tk-ctx");const text=p.context.join("\n").replace(/^\s*## Context\s*$/im,"").trim();
+ if(text){if(!Ww)Ww={resolve:El};box.innerHTML=Xo.render(text);box.querySelectorAll("img.embed").forEach(im=>zme(im.dataset.src).then(u=>{if(u)im.src=u}).catch(()=>{}))}else box.append(lr("p","tk-empty","No context yet. Open the project file to write notes, links and [[wikilinks]]."));
+ box.onclick=e=>{const w=e.target.closest(".wikilink");if(w&&w.dataset.link){tkHide();zZ(w.dataset.link)}};
+ R.append(box,tkBtn("Edit the project file",()=>{tkHide();vr(p.path)},"tk-primary"))}
+function tkVReview(c,today){const stale=c.staleList.sort((a,b)=>tkAge(b,today)-tkAge(a,today));
+ tkBody.append(tkSection("Stale","untouched for "+TK_STALE+" days or more, no date"));
+ if(!stale.length)tkBody.append(tkEmpty("Nothing stale. Good."));
+ for(const t of stale){const card=lr("div","tk-rv");card.dataset.key=tkKey(t);card.append(lr("b",null,t.title),lr("span","tk-subtle","Untouched for "+tkAge(t,today)+" days"));
+  const a=lr("div","tk-det");a.append(tkBtn("Keep",()=>tkAfter(tkEdit(t,x=>{x.touchedOn=today}))),tkBtn("Snooze…",()=>tkPickDate("Snooze until",v=>tkAfter(tkEdit(t,x=>{x.touchedOn=today;x.snoozeOn=v})))),tkBtn("Someday",()=>tkAfter(tkEdit(t,x=>{x.touchedOn=today;x.someday=true}))),tkBtn("Drop",()=>tkAfter(tkDrop(t))));card.append(a);tkBody.append(card)}
+ const sn=c.open.filter(t=>t.kind!="inbox"&&t.snoozeOn&&t.snoozeOn>today&&!t.someday),sd=c.open.filter(t=>t.kind!="inbox"&&t.someday);
+ tkBody.append(tkSection("Snoozed",sn.length?sn.length+" hidden until their date":null));if(!sn.length)tkBody.append(tkEmpty("None."));
+ for(const t of sn){const card=lr("div","tk-rv");card.append(lr("b",null,t.title),lr("span","tk-subtle","until "+t.snoozeOn));const a=lr("div","tk-det");a.append(tkBtn("Bring back",()=>tkAfter(tkEdit(t,x=>{x.snoozeOn=null;x.touchedOn=today}))));card.append(a);tkBody.append(card)}
+ tkBody.append(tkSection("Someday",sd.length?sd.length+" ideas, hidden from daily views":null));if(!sd.length)tkBody.append(tkEmpty("None."));
+ for(const t of sd){const card=lr("div","tk-rv");card.append(lr("b",null,t.title));const a=lr("div","tk-det");a.append(tkBtn("Activate",()=>tkAfter(tkEdit(t,x=>{x.someday=false;x.touchedOn=today}))),tkBtn("Drop",()=>tkAfter(tkDrop(t))));card.append(a);tkBody.append(card)}
+ const foot=lr("div","tk-foot");foot.append(tkBtn("Archive finished tasks now",async()=>{const n=await tkArchive();ec(n?n+" archived":"Nothing to archive yet (finished tasks stay "+TK_ARCHIVE_AFTER+" days)");SA();tkRender()}),lr("span","tk-subtle","Finished tasks move to "+TK_ARCH+" after "+TK_ARCHIVE_AFTER+" days. Nothing is deleted."));tkBody.append(foot)}
+// quick add box
+{const inp=at("#tk-add"),hint=at("#tk-hint");
+ const preview=()=>{const v=inp.value.trim();if(!v){hint.textContent="";return}const p=tkParseText(v),bits=[];if(p.due){bits.push("due "+tkDate(p.due).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))}if(p.imp)bits.push("important");bits.push(p.due||p.imp?"goes to Tasks":"goes to Inbox");hint.textContent=bits.join(", ")};
+ inp.oninput=preview;
+ inp.onkeydown=async e=>{if(e.key=="Enter"&&inp.value.trim()){e.preventDefault();const v=inp.value;inp.value="";hint.textContent="";const d=await tkCapture(v);if(d){ec("Added to "+(d==TK_INBOX?"Inbox":"Tasks"));SA();tkBadge();tkRender()}}else if(e.key=="Escape")inp.blur()}}
+// rail button, shortcut, hide/show wiring
+{const btn=lr("button","rail-btn");btn.id="tasksbtn";btn.type="button";btn.dataset.label="Tasks";btn.setAttribute("aria-label","Tasks");btn.innerHTML=labIcon("tasks");const bd=lr("span","rail-badge","");bd.hidden=true;btn.append(bd);at("#graphbtn").after(btn);btn.onclick=()=>tkShow()}
+const tkLitClick=at("#litbtn").onclick;at("#litbtn").onclick=()=>{tkHide();return tkLitClick()};
+const tkVr=vr;vr=async function(p,g){tkHide();await tkVr(p,g)};
+const tkHI=HI;HI=async function(){tkHide();await tkHI()};at("#graphbtn").onclick=()=>{labForceGraph=true;HI()};
+const tkXs=Xs;Xs=async function(...a){const r=await tkXs.apply(this,a);try{tkBadge();if(!tkPage.hidden)tkRender()}catch{}return r};
+{const sync=()=>at("#tasksbtn").classList.toggle("active",document.body.classList.contains("lab-tasks-open"));new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});sync()}
+addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code=="KeyA"&&ro&&!document.querySelector("dialog[open]")){e.preventDefault();e.stopPropagation();(async()=>{if(tkPage.hidden)await tkShow();at("#tk-add").focus()})()}},true);
 })();

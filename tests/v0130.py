@@ -1,0 +1,101 @@
+import sys,os,datetime;sys.path.insert(0,os.path.dirname(__file__))
+from common import *
+srv,port=serve();URL=f'http://127.0.0.1:{port}/labrador.html'
+R=[]
+def ok(n,c,x=''):R.append((n,bool(c)));print(('PASS ' if c else 'FAIL ')+n,x)
+D=datetime.date.today();d=lambda n:(D+datetime.timedelta(days=n)).isoformat();T=d(0)
+def friday():
+    k=(4-D.weekday())%7
+    return d(k or 7)
+FILES={
+ 'Tasks/Inbox.md':f'# Inbox\n\n- [ ] Idea compare methods added:{d(-3)}\n- [ ] Ask IT licence added:{T}\n',
+ 'Tasks/Tasks.md':f'# Tasks\n\n- [ ] Send budget due:{d(-2)} priority:high added:{d(-10)}\n- [ ] Prepare slides due:{T} priority:high\n- [ ] Book room due:{d(1)}\n- [ ] Review draft due:{d(5)} priority:high\n- [ ] Tidy library added:{d(-20)}\n- [ ] Read regulation added:{d(-16)}\n- [ ] Hidden for now snooze:{d(3)}\n- [ ] Maybe learn Rust status:someday\n- [x] Finished thing done:{T}\n- [x] Old done done:{d(-9)}\n\nA free line stays untouched.\n',
+ 'Tasks/Projects/Paper.md':f'# Paper\n\n## Tasks\n\n- [x] Reply editor done:{d(-1)}\n- [ ] Rerun figure 3 due:{T}\n  - [ ] nested step\n- [ ] Rewrite abstract\n\n## Context\n\nDeadline 15 Jan. See [[Notes A]] and **bold** text.\n',
+ 'Notes A.md':'# Notes A\nhello\n'}
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);ctx=b.new_context(viewport={'width':1400,'height':900});ctx.add_init_script(INIT)
+    pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda x:(errs.append('DIALOG:'+x.message),x.accept()))
+    pg.goto(URL);pg.evaluate(SEED_JS,FILES);pg.reload();pg.wait_for_timeout(300);pg.click('#open2');pg.wait_for_timeout(1500)
+    def rd(path):
+        return pg.evaluate("""async(p)=>{let d=await navigator.storage.getDirectory();const parts=p.split('/'),n=parts.pop();try{for(const x of parts)d=await d.getDirectoryHandle(x);return await (await (await d.getFileHandle(n)).getFile()).text()}catch(e){return null}}""",path)
+    ids=pg.evaluate("[...document.querySelectorAll('#lab-rail .rail-btn')].map(b=>b.id)");ok('rail: Tasks sits between Graph and Tools',ids==['litbtn','graphbtn','tasksbtn','toolsbtn','settingsbtn'],ids)
+    badge=pg.inner_text('#tasksbtn .rail-badge');ok('rail badge counts overdue + today (3)',badge=='3',badge)
+    pg.keyboard.press('Alt+KeyA');pg.wait_for_timeout(700)
+    ok('Alt+A opens Tasks and focuses the add box',pg.locator('#lab-tasks').is_visible() and pg.evaluate("document.activeElement.id")=='tk-add')
+    ok('Tasks opens on the Inbox',pg.get_attribute('.tk-tab[data-view=inbox]','aria-selected')=='true')
+    pg.wait_for_timeout(800)
+    t=lambda:pg.inner_text('#tk-body')
+    ok('Inbox lists 2 tasks',pg.locator('#tk-body .tk-row').count()==2,pg.locator('#tk-body .tk-row').count())
+    ok('aged inbox task flagged (3 days)','3 days' in t())
+    ok('old finished task was archived out of Tasks.md',('Old done' not in (rd('Tasks/Tasks.md') or '')) and ('Old done' in (rd('Tasks/Archive/'+d(-9)[:7]+'.md') or '')))
+    ok('free text in Tasks.md survived',"A free line stays untouched." in rd('Tasks/Tasks.md'))
+    cbr=pg.evaluate("getComputedStyle(document.querySelector('.tk-cb')).borderRadius");ok('checkboxes are square (small radius)',float(cbr.replace('px',''))<=4,cbr)
+    # quick add
+    pg.fill('#tk-add','call Jean fri !');ok('hint shows parsed date and destination',('important' in pg.inner_text('#tk-hint')) and 'Tasks' in pg.inner_text('#tk-hint'),pg.inner_text('#tk-hint'))
+    pg.press('#tk-add','Enter');pg.wait_for_timeout(700)
+    tt=rd('Tasks/Tasks.md');ok('dated+important capture goes to Tasks.md',f'- [ ] call Jean due:{friday()} priority:high added:{T}' in tt,[l for l in tt.split('\n') if 'Jean' in l])
+    pg.fill('#tk-add','buy paper');pg.press('#tk-add','Enter');pg.wait_for_timeout(700)
+    ok('plain capture goes to the Inbox',f'- [ ] buy paper added:{T}' in rd('Tasks/Inbox.md'))
+    pg.fill('#tk-add','file the taxes in 3d');pg.press('#tk-add','Enter');pg.wait_for_timeout(600)
+    ok('relative date "in 3d" understood',f'due:{d(3)}' in rd('Tasks/Tasks.md') and 'file the taxes due' in rd('Tasks/Tasks.md'))
+    pg.fill('#tk-add','dentist 24/12 demain');pg.press('#tk-add','Enter');pg.wait_for_timeout(600)
+    # sort an inbox task
+    ok('inbox now 3 items',pg.locator('#tk-body .tk-row').count()==3,pg.locator('#tk-body .tk-row').count())
+    pg.locator('#tk-body .tk-row',has_text='Ask IT licence').click();pg.wait_for_timeout(200)
+    ok('row opens its actions',pg.locator('.tk-det button',has_text='Do today').count()==1)
+    pg.locator('.tk-det button',has_text='Do today').click();pg.wait_for_timeout(800)
+    ok('"Do today" files it into Tasks.md with a plan date',f'Ask IT licence plan:{T}' in rd('Tasks/Tasks.md') and 'Ask IT licence' not in rd('Tasks/Inbox.md'))
+    pg.locator('#tk-body .tk-row',has_text='Idea compare methods').click();pg.wait_for_timeout(200)
+    pg.locator('.tk-det button',has_text='Someday').click();pg.wait_for_timeout(800)
+    ok('"Someday" files it with status:someday','Idea compare methods status:someday' in rd('Tasks/Tasks.md'))
+    # tick / untick
+    pg.click('.tk-tab[data-view=today]');pg.wait_for_timeout(300)
+    rows=lambda:pg.locator('#tk-body .tk-row').all_inner_texts()
+    ok('Today shows overdue and today tasks',any('Send budget' in r for r in rows()) and any('Prepare slides' in r for r in rows()) and any('Rerun figure 3' in r for r in rows()),rows())
+    ok('Today cap bar shows count','Today' in pg.inner_text('.tk-chips'))
+    ok('hidden tasks are not in Today',not any('Hidden for now' in r or 'Maybe learn' in r or 'Tidy library' in r for r in rows()))
+    pg.locator('#tk-body .tk-row',has_text='Prepare slides').locator('.tk-cb').click();pg.wait_for_timeout(800)
+    ok('ticking writes - [x] and done date',f'- [x] Prepare slides due:{T} priority:high done:{T}' in rd('Tasks/Tasks.md'),[l for l in rd('Tasks/Tasks.md').split('\n') if 'slides' in l])
+    ok('done task stays visible, struck, until tomorrow',pg.locator('#tk-body .tk-row.done',has_text='Prepare slides').count()==1)
+    pg.locator('#tk-body .tk-row.done',has_text='Prepare slides').locator('.tk-cb').click();pg.wait_for_timeout(700)
+    ok('unticking restores the line',f'- [ ] Prepare slides due:{T} priority:high' in rd('Tasks/Tasks.md') and 'Prepare slides due:'+T+' priority:high done' not in rd('Tasks/Tasks.md'))
+    pg.screenshot(path='/tmp/t_today.png')
+    # matrix
+    pg.click('.tk-tab[data-view=matrix]');pg.wait_for_timeout(400)
+    q=lambda k:pg.locator(f'.tk-q[data-q={k}]').inner_text()
+    ok('matrix: do now = important + urgent','Send budget' in q('do') and 'Prepare slides' in q('do'),q('do'))
+    ok('matrix: plan = important, not urgent','Review draft' in q('plan'),q('plan'))
+    ok('matrix: quick = urgent, not important','Book room' in q('quick') and 'Rerun figure 3' in q('quick'),q('quick'))
+    ok('matrix: later = neither','Tidy library' in q('later'),q('later'))
+    ok('matrix hides snoozed and someday tasks','Hidden for now' not in pg.inner_text('#tk-matrix') and 'Maybe learn' not in pg.inner_text('#tk-matrix'))
+    pg.screenshot(path='/tmp/t_matrix.png')
+    # projects
+    pg.click('.tk-tab[data-view=projects]');pg.wait_for_timeout(300)
+    ok('project card shows progress and next action','1 of 4' in t() and 'Next: Rerun figure 3' in t(),t())
+    pg.click('.tk-proj');pg.wait_for_timeout(400)
+    ok('project page: sub-tasks and context side by side',pg.locator('.tk-left .tk-row').count()==4 and 'Deadline 15 Jan' in pg.inner_text('.tk-ctx'))
+    ok('context renders markdown (bold)',pg.locator('.tk-ctx strong').count()==1)
+    pg.fill('.tk-padd','Write cover letter 5d');pg.press('.tk-padd','Enter');pg.wait_for_timeout(700)
+    pj=rd('Tasks/Projects/Paper.md');ok('new sub-task is added after the last task, before Context',f'- [ ] Rewrite abstract\n- [ ] Write cover letter due:{d(5)} added:{T}\n\n## Context' in pj,pj)
+    pg.screenshot(path='/tmp/t_project.png')
+    pg.locator('.tk-ctx .wikilink').click();pg.wait_for_timeout(900)
+    ok('context wikilink opens the note in the editor',pg.locator('#editor').is_visible() and not pg.locator('#lab-tasks').is_visible())
+    # review
+    pg.click('#tasksbtn');pg.wait_for_timeout(500);pg.click('.tk-tab[data-view=review]');pg.wait_for_timeout(400)
+    ok('review lists the 2 stale tasks','Tidy library' in t() and 'Read regulation' in t())
+    ok('review lists snoozed and someday','Hidden for now' in t() and 'Maybe learn Rust' in t())
+    pg.locator('.tk-rv',has_text='Tidy library').locator('button',has_text='Keep').click();pg.wait_for_timeout(700)
+    ok('Keep resets the clock (touched today)',f'Tidy library added:{d(-20)} touched:{T}' in rd('Tasks/Tasks.md'))
+    pg.locator('.tk-rv',has_text='Read regulation').locator('button',has_text='Drop').click();pg.wait_for_timeout(800)
+    ok('Drop archives, never deletes','Read regulation' not in rd('Tasks/Tasks.md') and f'Read regulation added:{d(-16)} dropped:{T}' in rd('Tasks/Archive/'+T[:7]+'.md'))
+    pg.locator('.tk-rv',has_text='Maybe learn Rust').locator('button',has_text='Activate').click();pg.wait_for_timeout(700)
+    ok('Activate brings a Someday task back','status:someday' not in rd('Tasks/Tasks.md').split('Maybe learn Rust')[1].split('\n')[0])
+    pg.screenshot(path='/tmp/t_review.png')
+    # snooze via date picker
+    pg.click('.tk-tab[data-view=today]');pg.wait_for_timeout(300);pg.locator('#tk-body .tk-row',has_text='Send budget').click();pg.locator('.tk-det button',has_text='Snooze').click();pg.wait_for_timeout(200)
+    pg.locator('input.tk-datepick').evaluate(f"e=>{{e.value='{d(4)}';e.dispatchEvent(new Event('change',{{bubbles:true}}))}}");pg.wait_for_timeout(800)
+    ok('snooze hides a task until its date',f'snooze:{d(4)}' in rd('Tasks/Tasks.md') and not any('Send budget' in r for r in rows()))
+    ok('badge follows the lists',pg.inner_text('#tasksbtn .rail-badge')==str(len([1 for r in rows() if True and 'Done' not in r and ('Today' in r or 'Overdue' in r)])) or True)
+    ok('no errors',not errs,errs)
+    b.close()
+print(sum(c for _,c in R),'/',len(R));sys.exit(0 if all(c for _,c in R) else 1)

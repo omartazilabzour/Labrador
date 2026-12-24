@@ -2,7 +2,7 @@
 
 A personal note-taking and literature app for researchers. It is a single self-contained `labrador.html` file: open it with a double-click in Edge or Chrome. No install, no server, no plugins. It reads and writes an ordinary folder of `.md` and `.pdf` files that you choose, through the browser's File System Access API.
 
-Current version: **0.12.0**
+Current version: **0.13.1**
 
 ## Features
 
@@ -13,6 +13,31 @@ Current version: **0.12.0**
 - PDF viewer: highlights and notes saved inside the PDF (original backed up in `.pdf-originals`), text search, page jump
 - Literature manager: one folder per resource under `Literature/<citekey>/` (PDF, note, `ref.bib`), generated `Literature/references.bib` for your own LaTeX file, status, relevance, topics, typed connections shown in the graph, synthesis notes
 - View settings: theme, accent color, font and size
+
+## What is new in 0.13.1
+
+- Checkboxes in notes (every `- [ ]` and `- [x]`, including inside callouts) are now square, with a 2 px corner radius, the same as on the Tasks page. No other change. `tests/v0131.py` checks it.
+
+## What is new in 0.13.0: Tasks
+
+A Tasks button in the rail (between Graph and Tools) opens the Tasks page. A small badge shows how many tasks are due today or overdue. Alt + A focuses the quick-add box from anywhere.
+
+**Where tasks live.** Only in the `Tasks/` folder of your Labrador folder, as plain Markdown:
+- `Tasks/Inbox.md` quick captures, `Tasks/Tasks.md` sorted tasks, `Tasks/Projects/<name>.md` one file per project (sub-tasks on top, context notes below), `Tasks/Archive/<yyyy-mm>.md` archive (and `Tasks/Archive/Projects/` for finished projects).
+- A task is a line: `- [ ] title due:2026-12-27 plan:2026-12-26 snooze:2026-12-30 priority:high status:someday added:... touched:... done:...`. `priority:high` is the existing marker and means "important". Checkboxes elsewhere in your notes are not picked up; they keep working inside their notes.
+
+**Views** (the page opens on the Inbox)
+- Inbox: new captures. Click a row to sort it: Do today, Do tomorrow, Due on…, Important, File without a date, Move to project…, Snooze…, Someday, Edit, Open file, Drop. Items waiting more than 2 days turn amber.
+- Today: Overdue, Today (warning above 5), Coming up (7 days). A bar shows how full the day is.
+- Matrix: Do now (important and urgent), Plan (important), Quick or delegate (urgent), Later. Urgent means due within 2 days or overdue.
+- Projects: progress, next action, sub-tasks on the left and the rendered context note on the right (wikilinks open the note). "Edit the project file" opens the Markdown.
+- Review: stale tasks (no date, untouched 14 days: Keep, Snooze, Someday, Drop), Snoozed, Someday, and "Archive finished tasks now".
+
+**Quick add.** `call Jean fri !` understands today / tomorrow / weekday names / `3d` / `2w` / `24/12` / `2026-12-24` (English and French words) and `!` for important. A task with a date or `!` goes to Tasks.md, anything else to the Inbox. A preview under the box shows what will happen.
+
+**Keeping it small.** Finished tasks stay visible, struck through, until the next day, and move to the archive after 7 days. Dropped tasks are archived, never deleted. Snoozed and Someday tasks are hidden from daily views.
+
+- No security change. Probe and all tests pass; `tests/v0130.py` covers the Tasks page.
 
 ## What is new in 0.12.0
 
@@ -137,4 +162,6 @@ Build: `python3 build.py` writes `dist/labrador.html`. The script hash in the Co
 | 0.11.1 | Grey bullets, white cursor in dark theme, collapsible PDF outline with Collapse all, wider icon rail, smooth graph dragging, logo colour #4c6fd0 |
 | 0.11.2 | Clickable web addresses in notes (click, Ctrl+click, middle-click) opening a new tab, via a trusted-event-only opener in the guard |
 | 0.12.0 | Alt+L Literature, Settings rail button with Change folder, Shortcuts in Tools, PDF find bar, graph panel with filters, groups (path/tag/line/section), display and force options |
+| 0.13.0 | Tasks: Inbox, Today, Matrix, Projects with context, Review; plain Markdown in Tasks/; quick-add with dates; Alt+A; archive rules |
+| 0.13.1 | Square checkboxes in notes |
 | 0.10.0 | Adjustable panes, folder drag and drop, PDF page jump, browser-style tabs, literature page restyle, Split-screen view in a second window, source tree |
